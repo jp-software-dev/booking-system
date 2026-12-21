@@ -1,6 +1,6 @@
 # PRUEBAS AUTOMÁTICAS
 #
-# En cada pull request hacia main y en cada push a developer:
+# En cada pull request hacia main y en cada push a development:
 #   1. Crea una base vacía (MariaDB y PostgreSQL, en paralelo) con el esquema del repositorio.
 #   2. La llena con los datos de demostración.
 #   3. Levanta la app con el mismo punto de entrada que Vercel (api/vercel.php).
@@ -12,7 +12,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [developer]
+    branches: [development]
 
 permissions:
   contents: read

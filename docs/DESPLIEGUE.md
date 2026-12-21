@@ -134,10 +134,10 @@ proveedor, crea un `CNAME` hacia `cname.vercel-dns.com`. Después actualiza
 
 | Rama | Despliegue |
 |------|-----------|
-| `developer` | Vista previa en una URL `*.vercel.app` protegida (solo con sesión de Vercel). |
+| `development` | Vista previa en una URL `*.vercel.app` protegida (solo con sesión de Vercel). |
 | `main` | Producción en `mediagenda-demo.vercel.app`. |
 
-Los cambios se suben a `developer`, se revisan en la vista previa y se integran a
+Los cambios se suben a `development`, se revisan en la vista previa y se integran a
 `main` con un pull request.
 
 ## 5. Reinicio diario de la demo
