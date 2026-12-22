@@ -246,6 +246,13 @@
         }
         const suscripcion = await registro.pushManager.getSubscription();
         if (suscripcion) {
+            // El servidor puede haber perdido la suscripción que el navegador conserva
+            // (la demo la borra en el reinicio diario), así que se vuelve a registrar.
+            const respuesta = await apiClient.post('push_suscribir.php', suscripcion.toJSON());
+            if (respuesta?.status !== 'success') {
+                mostrar('No pudimos registrar los avisos de este navegador. Actívalos de nuevo.', [boton('Activar avisos', 'btn-primary', activar)]);
+                return;
+            }
             mostrar('Los avisos están activos en este navegador.', [
                 boton('Enviar prueba', 'btn-light', enviarPrueba),
                 boton('Desactivar', 'btn-outline-secondary', desactivar),
