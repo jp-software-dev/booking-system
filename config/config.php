@@ -82,4 +82,6 @@ set_exception_handler(static function (Throwable $e): void {
 if (PHP_SAPI !== 'cli') {
     $esHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     Sesion::iniciar(ES_PRODUCCION || $esHttps);
+    // Una contraseña cambiada invalida las sesiones que se abrieron con la anterior.
+    Sesion::verificarVigencia();
 }

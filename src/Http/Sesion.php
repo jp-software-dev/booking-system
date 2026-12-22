@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Core\Database;
 use App\Core\Env;
 
 /**
@@ -76,10 +77,55 @@ final class Sesion
         $_SESSION['user_id']   = $idUsuario;
         $_SESSION['user_name'] = $nombre;
         $_SESSION['role']      = $rol;
+        $_SESSION['huella']    = self::huellaCredencial($idUsuario, $rol);
 
         if ($idDoctor !== null) {
             $_SESSION['doctor_id'] = $idDoctor;
         }
+    }
+
+    /**
+     * Cierra la sesión si la contraseña de la cuenta cambió desde que se inició,
+     * o si la cuenta ya no existe (cuenta eliminada o acceso de médico retirado).
+     *
+     * Así, restablecer la contraseña expulsa a quien ya estuviera dentro.
+     * Se invoca en cada petición desde config/config.php.
+     */
+    public static function verificarVigencia(): void
+    {
+        if (!self::estaAutenticado()) {
+            return;
+        }
+
+        $actual = self::huellaCredencial((int) self::usuarioId(), (string) self::rol());
+        if ($actual !== '' && hash_equals($actual, (string) ($_SESSION['huella'] ?? ''))) {
+            return;
+        }
+
+        // Se deja una sesión nueva y vacía para que las páginas públicas sigan funcionando.
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+
+    /**
+     * Resumen de la contraseña guardada de la cuenta, o cadena vacía si no existe.
+     *
+     * @param int    $idUsuario id_usuario (admin y doctor) o id_paciente (paciente).
+     * @param string $rol       Rol de la cuenta.
+     */
+    private static function huellaCredencial(int $idUsuario, string $rol): string
+    {
+        $sql = $rol === self::ROL_PACIENTE
+            ? 'SELECT pc.password_hash FROM pacientes_credenciales pc
+               INNER JOIN pacientes p ON p.id_paciente = pc.id_paciente
+               WHERE pc.id_paciente = ? AND p.cuenta_eliminada = 0'
+            : 'SELECT password_hash FROM usuarios WHERE id_usuario = ?';
+
+        $stmt = Database::getInstance()->prepare($sql);
+        $stmt->execute([$idUsuario]);
+        $hash = $stmt->fetchColumn();
+
+        return $hash === false ? '' : hash('sha256', (string) $hash);
     }
 
     /**
