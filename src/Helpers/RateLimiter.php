@@ -6,6 +6,7 @@ namespace App\Helpers;
 
 use App\Core\Database;
 use App\Core\Env;
+use Throwable;
 
 /**
  * LIMITADOR DE INTENTOS CON BLOQUEO PROGRESIVO
@@ -20,6 +21,76 @@ final class RateLimiter
     /** Duración en segundos de cada bloqueo consecutivo. */
     private const ESCALA_BLOQUEO = [60, 300, 900, 1800, 3600];
 
+    /** Segundos máximos de espera por el cerrojo en MySQL/MariaDB. */
+    private const ESPERA_CERROJO = 5;
+
+    /**
+     * Comprueba el límite y cuenta el intento en un solo paso.
+     *
+     * Las peticiones simultáneas con la misma clave pasan de una en una, así que
+     * no pueden superar el máximo leyendo todas el mismo contador. Debe llamarse
+     * ANTES de la operación que se quiere limitar.
+     *
+     * @param string $clave        Identificador a limitar.
+     * @param int    $maxIntentos  Intentos permitidos dentro de la ventana.
+     * @param int    $ventana      Duración de la ventana en segundos.
+     * @param int    $umbralBloqueo Intentos que disparan el bloqueo progresivo.
+     * @return bool true si el intento está permitido (y ya quedó contado).
+     */
+    public static function consumir(string $clave, int $maxIntentos = 5, int $ventana = 300, int $umbralBloqueo = 5): bool
+    {
+        return self::conCerrojo($clave, static function () use ($clave, $maxIntentos, $ventana, $umbralBloqueo): bool {
+            if (self::excedido($clave, $maxIntentos, $ventana)) {
+                return false;
+            }
+            self::contar($clave, $umbralBloqueo);
+
+            return true;
+        });
+    }
+
+    /**
+     * Ejecuta la operación con un cerrojo exclusivo para la clave.
+     *
+     * En PostgreSQL el cerrojo dura lo que la transacción (compatible con el
+     * pooler de Supabase); en MySQL/MariaDB se usa GET_LOCK. Si no se obtiene,
+     * se rechaza el intento.
+     *
+     * @param string         $clave     Identificador a limitar.
+     * @param callable():bool $operacion Lectura y actualización del contador.
+     */
+    private static function conCerrojo(string $clave, callable $operacion): bool
+    {
+        $db = Database::getInstance();
+        $nombre = 'limite_' . sha1($clave);
+
+        if (Database::driver() === Database::PGSQL) {
+            $db->beginTransaction();
+            try {
+                $db->prepare('SELECT pg_advisory_xact_lock(hashtext(?))')->execute([$nombre]);
+                $resultado = $operacion();
+                $db->commit();
+
+                return $resultado;
+            } catch (Throwable $e) {
+                $db->rollBack();
+                throw $e;
+            }
+        }
+
+        $stmt = $db->prepare('SELECT GET_LOCK(?, ?)');
+        $stmt->execute([$nombre, self::ESPERA_CERROJO]);
+        if ((int) $stmt->fetchColumn() !== 1) {
+            return false;
+        }
+
+        try {
+            return $operacion();
+        } finally {
+            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$nombre]);
+        }
+    }
+
     /**
      * Indica si el identificador superó el límite y debe rechazarse.
      *
@@ -31,7 +102,7 @@ final class RateLimiter
      * @param int    $maxIntentos Intentos permitidos dentro de la ventana.
      * @param int    $ventana     Duración de la ventana en segundos.
      */
-    public static function tooManyAttempts(string $clave, int $maxIntentos = 5, int $ventana = 300): bool
+    private static function excedido(string $clave, int $maxIntentos, int $ventana): bool
     {
         $db = Database::getInstance();
         $stmt = $db->prepare('SELECT attempts, first_attempt, blocked_until FROM login_attempts WHERE identificador = ?');
@@ -65,7 +136,7 @@ final class RateLimiter
      * @param string $clave       Identificador a limitar.
      * @param int    $maxIntentos Intentos que disparan el bloqueo.
      */
-    public static function registerAttempt(string $clave, int $maxIntentos = 5): void
+    private static function contar(string $clave, int $maxIntentos): void
     {
         $db = Database::getInstance();
         $stmt = $db->prepare('SELECT attempts, block_count FROM login_attempts WHERE identificador = ?');

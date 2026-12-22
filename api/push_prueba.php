@@ -28,10 +28,9 @@ if (!NotificadorPush::configurado()) {
 }
 
 $claveLimite = 'push_prueba_' . $idPaciente;
-if (RateLimiter::tooManyAttempts($claveLimite, 3, 600)) {
+if (!RateLimiter::consumir($claveLimite, 3, 600)) {
     Api::error('Ya enviaste varios avisos de prueba. Espera unos minutos.', 429);
 }
-RateLimiter::registerAttempt($claveLimite);
 
 $resultado = (new NotificadorPush())->enviarAPaciente($idPaciente, [
     'titulo'   => 'Así te avisaremos',

@@ -48,7 +48,8 @@ if (!empty($entrada['sitio_web'])) {
 
 // === LÍMITE DE INTENTOS ===
 $claveLimite = RateLimiter::claveParaIp('login');
-if (RateLimiter::tooManyAttempts($claveLimite, 5, 300)) {
+// El intento se cuenta antes de verificar la contraseña; si es correcta, se reinicia.
+if (!RateLimiter::consumir($claveLimite, 5, 300)) {
     Api::error('Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentar.', 429);
 }
 
@@ -57,7 +58,6 @@ $identificador = trim((string) ($entrada['usuario'] ?? $entrada['email'] ?? ''))
 $password = (string) ($entrada['password'] ?? '');
 
 if ($identificador === '' || $password === '') {
-    RateLimiter::registerAttempt($claveLimite);
     Api::error('Escribe tu usuario o correo y tu contraseña');
 }
 
@@ -67,7 +67,6 @@ $esCorreo = ValidationHelper::validateEmail($identificador);
 $esUsuario = preg_match('/^[A-Za-z0-9_.\-]{1,50}$/', $identificador) === 1;
 
 if ((!$esCorreo && !$esUsuario) || strlen($password) > 200) {
-    RateLimiter::registerAttempt($claveLimite);
     Api::error(MENSAJE_CREDENCIALES, 401);
 }
 
@@ -114,7 +113,6 @@ if ($passwordCorrecta && $rolSinAcceso) {
 }
 
 if (!$passwordCorrecta || $usuario === null) {
-    RateLimiter::registerAttempt($claveLimite);
     Api::error(MENSAJE_CREDENCIALES, 401);
 }
 

@@ -54,7 +54,7 @@ if (strlen($nueva) < 8 || strlen($nueva) > 200 || strlen($actual) > 200) {
 
 // Límite de intentos para que no se pueda adivinar la contraseña actual con la sesión abierta.
 $claveLimite = 'cambio_password_' . $idPaciente;
-if (RateLimiter::tooManyAttempts($claveLimite, 5, 900)) {
+if (!RateLimiter::consumir($claveLimite, 5, 900)) {
     Api::error('Demasiados intentos. Espera unos minutos.', 429);
 }
 
@@ -62,7 +62,6 @@ $pacientes = new Paciente();
 $hashActual = $pacientes->obtenerHash($idPaciente);
 
 if ($hashActual === null || !password_verify($actual, $hashActual)) {
-    RateLimiter::registerAttempt($claveLimite);
     Api::error('La contraseña actual es incorrecta');
 }
 RateLimiter::resetAttempts($claveLimite);
