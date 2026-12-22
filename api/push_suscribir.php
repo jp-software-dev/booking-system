@@ -17,6 +17,7 @@ require_once __DIR__ . '/../config/config.php';
 use App\Http\Api;
 use App\Http\Sesion;
 use App\Models\SuscripcionPush;
+use App\Services\NotificadorPush;
 
 Api::iniciar('POST');
 $idPaciente = Api::exigirSesion(Sesion::ROL_PACIENTE);
@@ -29,7 +30,7 @@ $auth = (string) ($entrada['keys']['auth'] ?? '');
 
 // Solo URLs https de un servicio push y claves en base64url de longitud razonable.
 $esBase64Url = static fn (string $valor, int $max): bool => $valor !== '' && strlen($valor) <= $max && preg_match('/^[A-Za-z0-9_-]+=*$/', $valor) === 1;
-if (!str_starts_with($endpoint, 'https://') || strlen($endpoint) > 1000 || filter_var($endpoint, FILTER_VALIDATE_URL) === false
+if (!NotificadorPush::destinoPermitido($endpoint) || strlen($endpoint) > 1000
     || !$esBase64Url($p256dh, 255) || !$esBase64Url($auth, 100)) {
     Api::error('Suscripción inválida');
 }

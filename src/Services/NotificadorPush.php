@@ -32,6 +32,42 @@ final class NotificadorPush
     /** Antigüedad máxima de una toma para avisarla (minutos). */
     private const VENTANA_MINUTOS = 15;
 
+    /** Dominios de los servicios push de los navegadores (se admiten sus subdominios). */
+    private const SERVICIOS_PUSH = [
+        'fcm.googleapis.com',          // Chrome, Edge en Android, Brave, Opera
+        'android.googleapis.com',      // Suscripciones antiguas de Chrome
+        'push.services.mozilla.com',   // Firefox
+        'push.apple.com',              // Safari
+        'notify.windows.com',          // Edge en Windows
+    ];
+
+    /**
+     * Indica si un endpoint de suscripción pertenece a un servicio push conocido.
+     *
+     * El servidor hace peticiones a esa dirección, así que no se aceptan destinos
+     * arbitrarios (por ejemplo, direcciones internas de la red).
+     *
+     * @param string $endpoint URL que entrega el navegador al suscribirse.
+     */
+    public static function destinoPermitido(string $endpoint): bool
+    {
+        $partes = parse_url($endpoint);
+        if (filter_var($endpoint, FILTER_VALIDATE_URL) === false || $partes === false
+            || ($partes['scheme'] ?? '') !== 'https' || isset($partes['user'])
+            || ($partes['port'] ?? 443) !== 443) {
+            return false;
+        }
+
+        $host = strtolower($partes['host'] ?? '');
+        foreach (self::SERVICIOS_PUSH as $servicio) {
+            if ($host === $servicio || str_ends_with($host, '.' . $servicio)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Indica si las claves VAPID están configuradas.
      */
@@ -69,6 +105,11 @@ final class NotificadorPush
         $contenido = (string) json_encode($aviso, JSON_UNESCAPED_UNICODE);
 
         foreach ($destinos as $destino) {
+            if (!self::destinoPermitido((string) $destino['endpoint'])) {
+                $suscripciones->eliminarVencida((string) $destino['endpoint']);
+                $resultado['vencidas']++;
+                continue;
+            }
             $webPush->queueNotification(Subscription::create([
                 'endpoint' => $destino['endpoint'],
                 'keys'     => ['p256dh' => $destino['clave_p256dh'], 'auth' => $destino['clave_auth']],

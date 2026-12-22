@@ -226,9 +226,15 @@ if ARGS.log:
     if token:
         codigo, html = rec.pagina("/public/restablecer.php?token=" + token.group(1))
         check("restablecer.php muestra el formulario", codigo == 200 and "formRestablecer" in html, codigo)
+        abierta = Cliente()
+        abierta.pagina("/public/login.php")
+        codigo, r = abierta.api("auth.php", {"usuario": email, "password": password})
+        check("segunda sesión abierta antes de restablecer", r.get("status") == "success", r)
         password = "OtraClave456"
         codigo, r = rec.api("restablecer.php", {"token": token.group(1), "password": password})
         check("restablecer contraseña", r.get("status") == "success", r)
+        codigo, r = abierta.api("get_citas.php", metodo="GET")
+        check("la sesión anterior se cierra al restablecer -> 401", codigo == 401, (codigo, r))
         codigo, r = rec.api("restablecer.php", {"token": token.group(1), "password": "Reuso12345"})
         check("token usado dos veces -> rechazado", r.get("status") == "error", r)
         nuevo = Cliente()
@@ -368,6 +374,9 @@ codigo, r = doc.api("create_cita.php", {"id_doctor": medicos[0], "fecha_cita": f
 check("el médico no puede usar endpoints del paciente -> 403", codigo == 403, (codigo, r))
 
 # Un paciente ajeno a la receta no la ve.
+# Si se restableció la contraseña, la sesión de "p" se cerró: vuelve a entrar.
+p.pagina("/public/login.php")
+p.api("auth.php", {"usuario": email, "password": password})
 codigo, r = p.api(f"get_receta.php?id_receta={id_receta}", csrf=False)
 check("receta ajena -> 404 para otro paciente", codigo == 404, (codigo, r))
 
@@ -404,6 +413,14 @@ check("no se elimina un medicamento recetado -> 403", codigo in (403, 404) and r
 
 codigo, r = d.api("push_suscribir.php", {"endpoint": "http://no-es-https", "keys": {"p256dh": "x", "auth": "y"}})
 check("suscripción push inválida -> 400", codigo == 400, (codigo, r))
+claves = {"p256dh": "AAAA", "auth": "AAAA"}
+codigo, r = d.api("push_suscribir.php", {"endpoint": "https://127.0.0.1:9/x", "keys": claves})
+check("suscripción push a destino interno -> 400", codigo == 400, (codigo, r))
+codigo, r = d.api("push_suscribir.php", {"endpoint": "https://fcm.googleapis.com.atacante.example/x", "keys": claves})
+check("suscripción push a dominio que imita al servicio -> 400", codigo == 400, (codigo, r))
+codigo, r = d.api("push_suscribir.php", {"endpoint": "https://fcm.googleapis.com/fcm/send/prueba-ci", "keys": claves})
+check("suscripción push a un servicio conocido -> 200", codigo == 200, (codigo, r))
+d.api("push_desuscribir.php", {"endpoint": "https://fcm.googleapis.com/fcm/send/prueba-ci"})
 codigo, r = Cliente().api("enviar_recordatorios.php", csrf=False)
 check("envío de recordatorios sin secreto -> 401", codigo == 401, (codigo, r))
 
