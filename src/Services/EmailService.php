@@ -112,6 +112,43 @@ final class EmailService
     }
 
     /**
+     * Recuerda al paciente una cita de las próximas 24 horas.
+     *
+     * @param array<string, mixed> $cita Detalle de la cita.
+     */
+    public static function enviarRecordatorioCita(array $cita): bool
+    {
+        if (empty($cita['recibir_notificaciones'])) {
+            return false;
+        }
+
+        $mensaje = 'Hola ' . $cita['paciente_nombre'] . ",\n\n"
+            . 'Te recordamos tu cita con el Dr. ' . self::nombreDoctor($cita) . ' el ' . fecha_corta((string) $cita['fecha_cita'])
+            . ' a las ' . hora_corta((string) $cita['hora_inicio']) . ".\n"
+            . 'Consultorio: ' . ($cita['consultorio_nombre'] ?? 'Por asignar') . "\n\nMediAgenda";
+
+        return Mailer::enviarCorreo((string) $cita['paciente_email'], 'Recordatorio de tu cita - MediAgenda', $mensaje);
+    }
+
+    /**
+     * Recuerda al paciente las tomas que llegaron a su hora.
+     *
+     * @param list<array<string, mixed>> $tomas Tomas del mismo paciente y hora.
+     */
+    public static function enviarRecordatorioTomas(array $tomas): bool
+    {
+        if (empty($tomas[0]['recibir_notificaciones'])) {
+            return false;
+        }
+
+        $lineas = array_map(static fn (array $t): string => "- {$t['medicamento']} · {$t['dosis']}", $tomas);
+        $mensaje = "Hola,\n\nEs hora de tu medicamento (" . substr((string) $tomas[0]['programada_en'], 11, 5) . "):\n\n"
+            . implode("\n", $lineas) . "\n\nMediAgenda";
+
+        return Mailer::enviarCorreo((string) $tomas[0]['paciente_email'], 'Hora de tu medicamento - MediAgenda', $mensaje);
+    }
+
+    /**
      * Envía el enlace para restablecer la contraseña olvidada.
      *
      * @param string $email  Correo del paciente.
