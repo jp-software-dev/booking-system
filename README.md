@@ -109,6 +109,35 @@ Requisitos: PHP 8.2+, MySQL o MariaDB 10.4+, Composer y Apache con `mod_rewrite`
 
 > El volcado original de la base no se versiona porque contiene datos reales.
 
+## ✉️ Correo con Gmail
+
+Gmail no acepta la contraseña normal de la cuenta: necesita una **contraseña de aplicación**.
+
+1. Activa la verificación en dos pasos de la cuenta que enviará los correos.
+2. Crea la contraseña en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) y copia las 16 letras (solo se muestran una vez).
+3. Completa el `.env`, sin subirlo al repositorio:
+
+```
+MAIL_DRIVER=smtp
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-correo@gmail.com
+SMTP_PASS=las16letrassinespacios
+SMTP_FROM=tu-correo@gmail.com
+ADMIN_EMAIL=tu-correo@gmail.com
+```
+
+`ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. La demo publicada usa `MAIL_DRIVER=log` y **no envía correos**, porque el registro no verifica que la dirección sea de quien la escribe.
+
+## 🔔 Avisos de medicamentos
+
+El paciente los activa en «Mi semana» con **Activar avisos** y puede comprobarlos con **Enviar prueba**. En iPhone primero hay que agregar la app a la pantalla de inicio.
+
+* Necesitan las claves `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en el `.env`, y HTTPS (o `localhost`).
+* Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
+* El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
+* Solo hay avisos de tomas: todavía no existen recordatorios de citas próximas.
+
 ## ✅ Pruebas automáticas
 
 [`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel.
