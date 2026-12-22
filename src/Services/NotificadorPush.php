@@ -173,6 +173,8 @@ final class NotificadorPush
                 }
             }
 
+            EmailService::enviarRecordatorioTomas($tomas);
+
             foreach ($tomas as $toma) {
                 $tratamientos->marcarNotificada((int) $toma['id_toma']);
             }

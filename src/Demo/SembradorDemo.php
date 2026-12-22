@@ -36,7 +36,7 @@ final class SembradorDemo
 
     /** Tablas en el orden en que se vacían (primero las que dependen de otras). */
     private const TABLAS = [
-        'tomas', 'tratamientos', 'recetas', 'suscripciones_push', 'citas', 'cambios_password_pendientes', 'password_resets', 'pacientes_credenciales', 'pacientes',
+        'recordatorios_citas', 'tomas', 'tratamientos', 'recetas', 'suscripciones_push', 'citas', 'cambios_password_pendientes', 'password_resets', 'pacientes_credenciales', 'pacientes',
         'enfermeros', 'doctores', 'consultorios', 'especialidades', 'usuarios', 'bitacora', 'login_attempts',
     ];
 

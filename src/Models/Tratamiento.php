@@ -365,10 +365,12 @@ final class Tratamiento
     {
         $ahora = new DateTimeImmutable();
         $stmt = $this->db->prepare(
-            "SELECT tm.id_toma, tm.programada_en, t.id_paciente, t.medicamento, t.dosis
+            "SELECT tm.id_toma, tm.programada_en, t.id_paciente, t.medicamento, t.dosis,
+                    p.email AS paciente_email, p.recibir_notificaciones
              FROM tomas tm
              INNER JOIN tratamientos t ON t.id_tratamiento = tm.id_tratamiento
-             WHERE t.estado = 'Activo' AND tm.estado = 'Pendiente' AND tm.notificada_en IS NULL
+             INNER JOIN pacientes p ON p.id_paciente = t.id_paciente
+             WHERE t.estado = 'Activo' AND p.cuenta_eliminada = 0 AND tm.estado = 'Pendiente' AND tm.notificada_en IS NULL
                AND tm.programada_en <= ? AND tm.programada_en >= ?
              ORDER BY tm.programada_en ASC"
         );

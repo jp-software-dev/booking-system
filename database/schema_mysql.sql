@@ -222,6 +222,15 @@ CREATE TABLE tomas (
     CONSTRAINT fk_toma_tratamiento FOREIGN KEY (id_tratamiento) REFERENCES tratamientos (id_tratamiento) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE recordatorios_citas (
+    id_cita     INT(11) NOT NULL,
+    fecha_cita  DATE NOT NULL,
+    hora_inicio TIME NOT NULL,
+    enviado_en  DATETIME NOT NULL,
+    PRIMARY KEY (id_cita, fecha_cita, hora_inicio),
+    CONSTRAINT fk_recordatorio_cita FOREIGN KEY (id_cita) REFERENCES citas (id_cita) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- endpoint_hash (SHA-256 del endpoint) evita indexar una URL larga y detecta duplicados.
 CREATE TABLE suscripciones_push (
     id_suscripcion INT(11) NOT NULL AUTO_INCREMENT,

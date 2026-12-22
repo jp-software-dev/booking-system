@@ -18,6 +18,7 @@ require_once __DIR__ . '/../config/config.php';
 use App\Core\Env;
 use App\Http\Api;
 use App\Services\NotificadorPush;
+use App\Services\RecordatoriosCitas;
 
 Api::iniciar('GET', 'POST');
 
@@ -33,4 +34,9 @@ if ($resumen['tomas'] > 0) {
     error_log('Recordatorios enviados: ' . json_encode($resumen));
 }
 
-Api::exito('Recordatorios procesados', ['resumen' => $resumen]);
+$citas = (new RecordatoriosCitas())->enviarPendientes();
+if ($citas['citas'] > 0) {
+    error_log('Recordatorios de citas: ' . json_encode($citas));
+}
+
+Api::exito('Recordatorios procesados', ['resumen' => $resumen, 'citas' => $citas]);

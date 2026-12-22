@@ -51,6 +51,11 @@ final class Mailer
             return true;
         }
 
+        if (!self::destinatarioPermitido($destinatario)) {
+            error_log(sprintf('Mailer: destinatario fuera de MAIL_ALLOWLIST, correo no enviado | Asunto: %s', $asunto));
+            return true;
+        }
+
         $mail = new PHPMailer(true);
 
         try {
@@ -79,5 +84,22 @@ final class Mailer
             error_log('Error de PHPMailer: ' . ($mail->ErrorInfo ?: $e->getMessage()));
             return false;
         }
+    }
+
+    /**
+     * Con MAIL_ALLOWLIST (correos separados por comas) solo se escribe a esas
+     * direcciones. La demo publicada tiene registro abierto y cuentas públicas:
+     * sin lista no envía a nadie, para que no sirva para molestar a terceros.
+     */
+    private static function destinatarioPermitido(string $destinatario): bool
+    {
+        $lista = array_filter(array_map('trim', explode(',', strtolower((string) Env::get('MAIL_ALLOWLIST', '')))));
+        if ($lista !== []) {
+            return in_array(strtolower($destinatario), $lista, true);
+        }
+
+        $demo = filter_var(Env::get('DEMO_MODE', 'false'), FILTER_VALIDATE_BOOLEAN);
+
+        return !($demo && Env::get('APP_ENV', 'local') === 'production');
     }
 }

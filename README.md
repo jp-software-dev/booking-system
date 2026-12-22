@@ -127,16 +127,17 @@ SMTP_FROM=tu-correo@gmail.com
 ADMIN_EMAIL=tu-correo@gmail.com
 ```
 
-`ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. La demo publicada usa `MAIL_DRIVER=log` y **no envía correos**, porque el registro no verifica que la dirección sea de quien la escribe.
+`ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. El registro no verifica que la dirección sea de quien la escribe, así que la demo publicada solo debe escribir a las direcciones de `MAIL_ALLOWLIST` (separadas por comas). En producción con `DEMO_MODE=true` y la lista vacía no se envía a nadie.
 
-## 🔔 Avisos de medicamentos
+## 🔔 Recordatorios de citas y medicamentos
 
-El paciente los activa en «Mi semana» con **Activar avisos** y puede comprobarlos con **Enviar prueba**. En iPhone primero hay que agregar la app a la pantalla de inicio.
+Las citas pendientes o confirmadas se recuerdan 24 horas antes, y cada toma a su hora, por correo y con aviso push. Los correos respetan la preferencia de notificaciones del paciente. Si tu base ya existía, aplica `database/migration_recordatorios_citas.sql` (o la versión `_pgsql`).
+
+El paciente activa los avisos push en «Mi semana» con **Activar avisos** y puede comprobarlos con **Enviar prueba**. En iPhone primero hay que agregar la app a la pantalla de inicio.
 
 * Necesitan las claves `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en el `.env`, y HTTPS (o `localhost`).
 * Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
 * El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
-* Solo hay avisos de tomas: todavía no existen recordatorios de citas próximas.
 
 ## ✅ Pruebas automáticas
 
