@@ -143,6 +143,14 @@ check("registro con correo con '+'", codigo == 200 and b'"success"' in cuerpo, c
 cookie = p.ultimas_cabeceras.get("Set-Cookie", "")
 check("cookie de sesión con HttpOnly y SameSite=Lax", "HttpOnly" in cookie and "SameSite=Lax" in cookie, cookie)
 
+# Registrar otra vez el mismo correo: la respuesta no dice que la cuenta existe.
+repetido = Cliente()
+repetido.pagina("/public/registro.php")
+codigo, cuerpo = repetido.pedir("/api/auth_registro.php", cabeceras={"X-CSRF-Token": repetido.csrf}, multipart=dict(
+    nombre="Prueba", apellido_paterno="Integracion", apellido_materno="", email=email, telefono="5512345678",
+    fecha_nacimiento="1990-05-05", genero="Otro", password=password, confirm_password=password, sitio_web=""))
+check("correo repetido: mensaje genérico", codigo == 400 and "registrado" not in cuerpo.decode("utf-8", "replace"), (codigo, cuerpo[:200]))
+
 p = Cliente()
 p.pagina("/public/login.php")
 codigo, r = p.api("auth.php", {"usuario": email, "password": password, "sitio_web": ""})

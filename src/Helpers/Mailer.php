@@ -14,6 +14,8 @@ use PHPMailer\PHPMailer\PHPMailer;
  * Variables de entorno usadas:
  *   MAIL_DRIVER  "smtp" (por defecto) envía el correo. "log" no lo envía: lo
  *                escribe en el log de PHP, útil en desarrollo sin servidor SMTP.
+ *   APP_ENV      Con "production", el modo "log" solo anota el asunto: el cuerpo
+ *                puede llevar enlaces de recuperación y datos personales.
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
  *
  * Nunca lanza excepciones: devuelve false y registra el motivo en el log, para
@@ -41,7 +43,11 @@ final class Mailer
         }
 
         if (Env::get('MAIL_DRIVER', 'smtp') === 'log') {
-            error_log(sprintf("Mailer (modo log) -> Para: %s | Asunto: %s\n%s", $destinatario, $asunto, $esHtml ? strip_tags($mensaje) : $mensaje));
+            if (Env::get('APP_ENV', 'local') === 'production') {
+                error_log(sprintf('Mailer (modo log) -> correo no enviado | Asunto: %s', $asunto));
+            } else {
+                error_log(sprintf("Mailer (modo log) -> Para: %s | Asunto: %s\n%s", $destinatario, $asunto, $esHtml ? strip_tags($mensaje) : $mensaje));
+            }
             return true;
         }
 

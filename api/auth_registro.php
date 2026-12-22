@@ -11,6 +11,10 @@
  *            fecha_nacimiento, genero, password, confirm_password,
  *            sitio_web (honeypot, debe venir vacío)
  * Respuesta: { status, message, redirect }
+ *
+ * Si el correo ya tiene cuenta, la respuesta es un mensaje genérico. Como un
+ * registro correcto sí se distingue de uno rechazado, el límite por IP cuenta
+ * todos los intentos para impedir consultar correos en masa.
  */
 
 require_once __DIR__ . '/../config/config.php';
@@ -26,18 +30,15 @@ use App\Models\Paciente;
 /** Edad mínima para registrarse. */
 const EDAD_MINIMA = 18;
 
+/** Respuesta cuando no se puede crear la cuenta (no dice si el correo existe). */
+const MENSAJE_SIN_REGISTRO = 'No fue posible crear la cuenta con esos datos. Si ya tienes una, inicia sesión o recupera tu contraseña.';
+
 Api::iniciar('POST');
 
 // === HONEYPOT ===
 if (!empty($_POST['sitio_web'])) {
     error_log('Honeypot activado en registro desde la IP ' . RateLimiter::ipCliente());
     Api::error('No fue posible procesar el registro.');
-}
-
-// === LÍMITE DE REGISTROS POR IP (3 por hora) ===
-$claveLimite = RateLimiter::claveParaIp('registro');
-if (RateLimiter::tooManyAttempts($claveLimite, 3, 3600)) {
-    Api::error('Límite de registros alcanzado. Intenta más tarde.', 429);
 }
 
 Api::exigirCsrf($_POST);
@@ -111,6 +112,12 @@ if ($edad->y < EDAD_MINIMA) {
     Api::error('Debes ser mayor de ' . EDAD_MINIMA . ' años para registrarte');
 }
 
+// === LÍMITE DE INTENTOS DE REGISTRO POR IP (3 por hora) ===
+// Se cuenta aquí, con los datos ya válidos: un error de captura no gasta intentos.
+if (!RateLimiter::consumir(RateLimiter::claveParaIp('registro'), 3, 3600)) {
+    Api::error('Límite de registros alcanzado. Intenta más tarde.', 429);
+}
+
 // === REGISTRO ===
 $pacientes = new Paciente();
 
@@ -119,7 +126,7 @@ $pacientes = new Paciente();
 $hash = password_hash($password, PASSWORD_DEFAULT);
 
 if ($pacientes->existeEmail($email)) {
-    Api::error('El correo ya está registrado', 409);
+    Api::error(MENSAJE_SIN_REGISTRO);
 }
 
 try {
@@ -135,13 +142,10 @@ try {
 } catch (PDOException $e) {
     // Dos registros simultáneos con el mismo correo: el índice único rechaza el segundo.
     if (Database::esLlaveDuplicada($e)) {
-        Api::error('El correo ya está registrado', 409);
+        Api::error(MENSAJE_SIN_REGISTRO);
     }
     throw $e;
 }
-
-// Cuenta para el límite de registros por IP.
-RateLimiter::registerAttempt($claveLimite);
 
 Sesion::autenticar($idPaciente, $nombre, Sesion::ROL_PACIENTE);
 Bitacora::registrar('registro_paciente', 'paciente', $idPaciente);

@@ -31,10 +31,9 @@ Api::exigirCsrf($entrada);
 
 // === LÍMITE DE SOLICITUDES POR IP ===
 $claveLimite = RateLimiter::claveParaIp('recuperar');
-if (RateLimiter::tooManyAttempts($claveLimite, 5, 3600)) {
+if (!RateLimiter::consumir($claveLimite, 5, 3600)) {
     Api::error('Hiciste demasiadas solicitudes. Intenta de nuevo más tarde.', 429);
 }
-RateLimiter::registerAttempt($claveLimite);
 
 // === VALIDACIÓN ===
 $email = trim((string) ($entrada['email'] ?? ''));
