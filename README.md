@@ -1,4 +1,4 @@
-# MediAgenda - Sistema de citas médicas
+# MediAgenda - Medical Appointment System
 
 ![PHP](https://img.shields.io/badge/php-%23777BB4.svg?style=for-the-badge&logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/mysql-%2300f.svg?style=for-the-badge&logo=mysql&logoColor=white)
@@ -9,153 +9,153 @@
 ![Vercel](https://img.shields.io/badge/vercel-%23000000.svg?style=for-the-badge&logo=vercel&logoColor=white)
 ![Supabase](https://img.shields.io/badge/supabase-%233ECF8E.svg?style=for-the-badge&logo=supabase&logoColor=white)
 
-**MediAgenda** es una plataforma de citas médicas hecha en **PHP puro con programación orientada a objetos** (sin framework). Reúne a pacientes, médicos y la recepción de la clínica: los pacientes agendan y siguen sus citas y medicamentos, los médicos ven su semana y emiten recetas, y la administración gestiona toda la clínica desde un panel.
+**MediAgenda** is a medical appointment platform built in **plain PHP with object-oriented programming** (no framework). It brings together patients, doctors and the clinic's front desk: patients book and follow their appointments and medications, doctors see their week and issue prescriptions, and the administration manages the whole clinic from a dashboard.
 
-## 🌐 Demo en vivo
+## 🌐 Live demo
 
-**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — todos los datos son ficticios y se reinician cada día.
+**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — all data is fictional and resets every day.
 
-| Rol | Usuario | Contraseña |
+| Role | User | Password |
 |-----|---------|------------|
-| Administrador | `demo.admin` | `Demo2026!` |
-| Médico | `demo.doctor` | `Demo2026!` |
-| Paciente | `paciente@example.com` | `Demo2026!` |
+| Administrator | `demo.admin` | `Demo2026!` |
+| Doctor | `demo.doctor` | `Demo2026!` |
+| Patient | `paciente@example.com` | `Demo2026!` |
 
-Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase. La guía completa está en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+It is published on Vercel (serverless PHP) with a PostgreSQL database on Supabase. The full guide is in [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
-## ✨ Funciones principales
+## ✨ Key features
 
-### Pacientes
-* **Agenda de citas:** calendario de disponibilidad por médico; agendar, reprogramar y cancelar, y consultar el historial.
-* **Recetas:** cada receta que emite un médico se convierte en un tratamiento dentro de la semana del paciente, con PDF descargable.
-* **Recordatorios de medicamentos:** vista semanal tipo pastillero con cada toma, recordatorios propios (medicamento, cada N horas, durante N días), marcar cada toma como tomada u omitida y avisos push del navegador a la hora exacta (la app se puede instalar en el teléfono).
-* **Mi cuenta:** editar el perfil, cambiar la contraseña, exportar sus datos en PDF y eliminar la cuenta.
+### Patients
+* **Appointment booking:** availability calendar per doctor; book, reschedule and cancel, and review the history.
+* **Prescriptions:** every prescription a doctor issues becomes a treatment in the patient's week, with a downloadable PDF.
+* **Medication reminders:** a weekly pill-organizer view with every dose, personal reminders (medication, every N hours, for N days), marking each dose as taken or skipped, and browser push notifications at the exact time (the app can be installed on the phone).
+* **My account:** edit the profile, change the password, export your data as a PDF and delete the account.
 
-### Médicos
-* **Semana de consultas:** la semana como pastillero (día × mañana / tarde / noche) con todas las citas y la lista por día.
-* **Emisión de recetas:** diagnóstico, indicaciones y uno o varios medicamentos con dosis, frecuencia, duración y primera toma. Una vista previa muestra cuántas tomas habrá y a qué horas; al emitir se programan automáticamente.
-* **Historial de recetas:** búsqueda por paciente y fechas, con el apego de cada paciente (tomadas u omitidas) y el PDF de cada receta.
+### Doctors
+* **Consultation week:** the week as a pill organizer (day × morning / afternoon / night) with all appointments and the list per day.
+* **Prescription issuing:** diagnosis, instructions and one or more medications with dose, frequency, duration and first dose. A preview shows how many doses there will be and at what times; when issued they are scheduled automatically.
+* **Prescription history:** search by patient and dates, with each patient's adherence (taken or skipped) and the PDF of each prescription.
 
-### Administración
-* **Panel de citas y métricas** con gráficas de operación y desempeño.
-* **Gestión del equipo:** médicos, enfermeros, especialidades y consultorios, incluido crear, restablecer y quitar el acceso de cada médico.
-* **Directorio de pacientes** con el estado de su cuenta.
-* **Bitácora de auditoría (solo lectura)** con exportación a CSV y PDF.
+### Administration
+* **Appointment dashboard and metrics** with operations and performance charts.
+* **Team management:** doctors, nurses, specialties and offices, including creating, resetting and removing each doctor's access.
+* **Patient directory** with the status of their account.
+* **Audit log (read-only)** with CSV and PDF export.
 
-### En toda la plataforma
-* **Correos** (PHPMailer): agenda, confirmación y cancelación de citas, recuperación y cambio de contraseña.
-* **Documentos PDF** (Dompdf): reportes de citas, recetas y datos personales del paciente.
-* **Sistema de diseño** tipo pastillero semanal, con transiciones, esqueletos de carga y soporte para `prefers-reduced-motion`. Ver [`DESIGN.md`](DESIGN.md).
+### Across the platform
+* **Emails** (PHPMailer): appointment booking, confirmation and cancellation, password recovery and change.
+* **PDF documents** (Dompdf): appointment reports, prescriptions and the patient's personal data.
+* **Design system** based on the weekly pill organizer, with transitions, loading skeletons and `prefers-reduced-motion` support. See [`DESIGN.md`](DESIGN.md).
 
-## 🏗 Arquitectura
+## 🏗 Architecture
 
-* **Capas:** las páginas de `public/` y los endpoints JSON de `api/` delegan en los modelos (`src/Models`), un controlador con las reglas de las citas (`src/Controllers`), utilidades y servicios. Las clases se cargan con el autoload PSR-4 de Composer (`App\` → `src/`).
-* **Roles:** administrador, médico y paciente, verificados en cada página y endpoint.
-* **Programación exacta de tomas:** al crear un tratamiento se calcula cada toma desde la primera, cada N horas durante toda la duración (por ejemplo, cada 8 h por 7 días = 21 tomas), y se guarda con su hora.
-* **Arranque único:** cada entrada carga `config/config.php`, que lee `.env`, configura los errores e inicia una sesión protegida (HttpOnly, SameSite). Las sesiones pueden guardarse en la base para el alojamiento sin servidor.
-* **SQL portable:** el mismo código funciona en MySQL/MariaDB y PostgreSQL.
-* **API JSON:** las respuestas tienen la forma `{ "status", "message" }` con códigos HTTP correctos; las operaciones que modifican datos exigen token CSRF.
-* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora y un enrutador de lista blanca en Vercel que no sirve el código fuente.
+* **Layers:** the pages in `public/` and the JSON endpoints in `api/` delegate to the models (`src/Models`), a controller with the appointment rules (`src/Controllers`), utilities and services. Classes are loaded with Composer's PSR-4 autoload (`App\` → `src/`).
+* **Roles:** administrator, doctor and patient, verified on every page and endpoint.
+* **Exact dose scheduling:** when a treatment is created, each dose is calculated from the first one, every N hours for the whole duration (for example, every 8 h for 7 days = 21 doses), and stored with its time.
+* **Single bootstrap:** every entry point loads `config/config.php`, which reads `.env`, configures errors and starts a protected session (HttpOnly, SameSite). Sessions can be stored in the database for serverless hosting.
+* **Portable SQL:** the same code works on MySQL/MariaDB and PostgreSQL.
+* **JSON API:** responses have the shape `{ "status", "message" }` with proper HTTP codes; operations that modify data require a CSRF token.
+* **Security:** prepared statements, CSRF protection, progressive login attempt limits, honeypot fields, encrypted single-use tokens, an audit log and an allowlist router on Vercel that does not serve the source code.
 
-## 🛠 Tecnologías
+## 🛠 Tech stack
 
-* **Backend:** PHP 8.2+ (POO) con PDO. No usa Laravel ni otro framework.
-* **Base de datos:** MySQL / MariaDB (XAMPP) o PostgreSQL (Supabase).
-* **Frontend:** HTML5, CSS3 (variables de diseño sobre Bootstrap 5), JavaScript sin framework, Chart.js y Bootstrap Icons.
-* **Dependencias:** Composer (Dompdf, PHPMailer, Web Push).
-* **Alojamiento:** Vercel (`vercel-php`, PHP 8.3) y Supabase.
+* **Backend:** PHP 8.2+ (OOP) with PDO. It does not use Laravel or any other framework.
+* **Database:** MySQL / MariaDB (XAMPP) or PostgreSQL (Supabase).
+* **Frontend:** HTML5, CSS3 (design variables on top of Bootstrap 5), vanilla JavaScript, Chart.js and Bootstrap Icons.
+* **Dependencies:** Composer (Dompdf, PHPMailer, Web Push).
+* **Hosting:** Vercel (`vercel-php`, PHP 8.3) and Supabase.
 
-## 📁 Estructura del proyecto
+## 📁 Project structure
 
 ```
 booking-system/
-├── public/               # Páginas de cada rol, manifiesto PWA y service worker
-├── api/                  # Endpoints JSON (citas, recetas, tomas, personal, push, PDF, acceso)
+├── public/               # Pages for each role, PWA manifest and service worker
+├── api/                  # JSON endpoints (appointments, prescriptions, doses, staff, push, PDF, access)
 ├── src/
-│   ├── Controllers/      # Reglas de negocio de las citas
-│   ├── Models/           # Acceso a datos con PDO
-│   ├── Services/         # Correo, PDF y avisos push
-│   ├── Core/ · Http/     # Conexión PDO, lector de .env, respuestas JSON y sesiones
-│   ├── Helpers/          # Utilidades compartidas
-│   ├── Demo/             # Modo demo y generador de datos ficticios
-│   └── views/            # Diseño base, parciales y plantillas PDF
-├── config/config.php     # Arranque: .env, errores y sesión protegida
-├── database/             # Esquemas MySQL y PostgreSQL, migraciones y datos demo
-├── tests/                # Prueba de integración de extremo a extremo (Python)
-├── docs/DESPLIEGUE.md    # Guía de despliegue (Vercel + Supabase)
-├── DESIGN.md · PRODUCT.md # Sistema de diseño y notas del producto
-└── vercel.json           # Función PHP, rutas y tareas programadas
+│   ├── Controllers/      # Appointment business rules
+│   ├── Models/           # Data access with PDO
+│   ├── Services/         # Email, PDF and push notifications
+│   ├── Core/ · Http/     # PDO connection, .env reader, JSON responses and sessions
+│   ├── Helpers/          # Shared utilities
+│   ├── Demo/             # Demo mode and fictional data generator
+│   └── views/            # Base layout, partials and PDF templates
+├── config/config.php     # Bootstrap: .env, errors and protected session
+├── database/             # MySQL and PostgreSQL schemas, migrations and demo data
+├── tests/                # End-to-end integration test (Python)
+├── docs/DESPLIEGUE.md    # Deployment guide (Vercel + Supabase)
+├── DESIGN.md · PRODUCT.md # Design system and product notes
+└── vercel.json           # PHP function, routes and scheduled jobs
 ```
 
-## 🚀 Instalación local (XAMPP / WAMP)
+## 🚀 Local installation (XAMPP / WAMP)
 
-Requisitos: PHP 8.2+, MySQL o MariaDB 10.4+, Composer y Apache con `mod_rewrite` y `AllowOverride All`.
+Requirements: PHP 8.2+, MySQL or MariaDB 10.4+, Composer and Apache with `mod_rewrite` and `AllowOverride All`.
 
-1. Clona el repositorio en la raíz web (por ejemplo `C:\xampp\htdocs` o `C:\wamp64\www`):
+1. Clone the repository into the web root (for example `C:\xampp\htdocs` or `C:\wamp64\www`):
    ```bash
    git clone https://github.com/jp-software-dev/booking-system.git
    ```
-2. Instala las dependencias:
+2. Install the dependencies:
    ```bash
    composer install
    ```
-3. Crea el archivo de configuración y completa los datos de la base y SMTP:
+3. Create the configuration file and fill in the database and SMTP details:
    ```bash
    cp .env.example .env
    ```
-   En desarrollo usa `MAIL_DRIVER=log` para que los correos se escriban en el log de PHP en lugar de enviarse. Ajusta `URL_BASE` a la carpeta donde quedó el proyecto.
-4. Crea la base con [`database/schema_mysql.sql`](database/schema_mysql.sql). Para llenarla con datos ficticios (incluidas las tres cuentas de prueba), pon `DEMO_MODE=true` en `.env` y ejecuta `php database/sembrar_demo.php --confirmar` (**borra** la base configurada). Si ya tienes una base, aplica las migraciones indicadas en [`database/README.md`](database/README.md).
-5. Abre `http://localhost/<carpeta-del-proyecto>/` en el navegador.
+   In development use `MAIL_DRIVER=log` so emails are written to the PHP log instead of being sent. Adjust `URL_BASE` to the folder where the project ended up.
+4. Create the database with [`database/schema_mysql.sql`](database/schema_mysql.sql). To fill it with fictional data (including the three test accounts), set `DEMO_MODE=true` in `.env` and run `php database/sembrar_demo.php --confirmar` (it **erases** the configured database). If you already have a database, apply the migrations listed in [`database/README.md`](database/README.md).
+5. Open `http://localhost/<project-folder>/` in the browser.
 
-> El volcado original de la base no se versiona porque contiene datos reales.
+> The original database dump is not versioned because it contains real data.
 
-## ✉️ Correo con Gmail
+## ✉️ Email with Gmail
 
-Gmail no acepta la contraseña normal de la cuenta: necesita una **contraseña de aplicación**.
+Gmail does not accept the account's normal password: it needs an **app password**.
 
-1. Activa la verificación en dos pasos de la cuenta que enviará los correos.
-2. Crea la contraseña en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) y copia las 16 letras (solo se muestran una vez).
-3. Completa el `.env`, sin subirlo al repositorio:
+1. Turn on two-step verification for the account that will send the emails.
+2. Create the password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) and copy the 16 letters (shown only once).
+3. Fill in `.env`, without committing it to the repository:
 
 ```
 MAIL_DRIVER=smtp
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=tu-correo@gmail.com
-SMTP_PASS=las16letrassinespacios
-SMTP_FROM=tu-correo@gmail.com
-ADMIN_EMAIL=tu-correo@gmail.com
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=the16letterswithoutspaces
+SMTP_FROM=your-email@gmail.com
+ADMIN_EMAIL=your-email@gmail.com
 ```
 
-`ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. El registro no verifica que la dirección sea de quien la escribe, así que la demo publicada solo debe escribir a las direcciones de `MAIL_ALLOWLIST` (separadas por comas). En producción con `DEMO_MODE=true` y la lista vacía no se envía a nadie.
+`ADMIN_EMAIL` receives the notice of every new appointment; if left empty, that notice is not sent. Sign-up does not verify that the address belongs to whoever typed it, so the published demo should only write to the addresses in `MAIL_ALLOWLIST` (comma-separated). In production with `DEMO_MODE=true` and an empty list, nothing is sent to anyone.
 
-## 🔔 Recordatorios de citas y medicamentos
+## 🔔 Appointment and medication reminders
 
-Las citas pendientes o confirmadas se recuerdan 24 horas antes, y cada toma a su hora, por correo y con aviso push. Los correos respetan la preferencia de notificaciones del paciente. Si tu base ya existía, aplica `database/migration_recordatorios_citas.sql` (o la versión `_pgsql`).
+Pending or confirmed appointments are reminded 24 hours ahead, and every dose at its time, by email and push notification. Emails respect the patient's notification preference. If your database already existed, apply `database/migration_recordatorios_citas.sql` (or the `_pgsql` version).
 
-El paciente activa los avisos push en «Mi semana» con **Activar avisos** y puede comprobarlos con **Enviar prueba**. En iPhone primero hay que agregar la app a la pantalla de inicio.
+The patient turns on push notifications in "My week" with **Enable notifications** and can check them with **Send test**. On iPhone the app must first be added to the home screen.
 
-* Necesitan las claves `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en el `.env`, y HTTPS (o `localhost`).
-* Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
-* El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
+* They need the `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` keys in `.env`, and HTTPS (or `localhost`).
+* A scheduled job sends them every minute: in the demo, Supabase's `pg_cron` calls `api/enviar_recordatorios.php`; on XAMPP, schedule `php database/enviar_recordatorios.php`.
+* The demo's daily reset deletes the subscriptions. They are registered again when "My week" is opened.
 
-## ✅ Pruebas automáticas
+## ✅ Automated tests
 
-[`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel.
+[`tests/prueba_integracion.py`](tests/prueba_integracion.py) walks through the application: sign-up, booking, rescheduling, admin dashboard, password recovery, prescriptions, reminders, protected files and demo mode. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) runs it on every pull request to `main` and on every push to `development`, with MariaDB 10.4 and PostgreSQL 15 and the same entry point as Vercel.
 
-Para ejecutarla en local contra una base **desechable** con datos demo (crea y borra registros):
+To run it locally against a **disposable** database with demo data (it creates and deletes records):
 
 ```bash
-python tests/prueba_integracion.py --base http://localhost/<carpeta-del-proyecto> --log <ruta-del-log-de-php>
+python tests/prueba_integracion.py --base http://localhost/<project-folder> --log <path-to-the-php-log>
 ```
 
-## 🌿 Ramas
+## 🌿 Branches
 
-| Rama | Uso |
+| Branch | Use |
 |------|-----|
-| `main` | Principal. Se publica en producción. |
-| `development` | Trabajo diario. Genera vistas previas en Vercel y se integra a `main` con un pull request. |
+| `main` | Main. Published to production. |
+| `development` | Day-to-day work. Generates previews on Vercel and is merged into `main` with a pull request. |
 
-## 🔭 Posible evolución
+## 🔭 Possible evolution
 
-Migrar a **Laravel** es una opción a futuro. Hoy el proyecto no lo usa.
+Migrating to **Laravel** is a future option. Today the project does not use it.
