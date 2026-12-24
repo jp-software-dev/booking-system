@@ -19,6 +19,9 @@ use App\Helpers\RateLimiter;
  */
 final class Api
 {
+    /** Tamaño máximo del cuerpo JSON (64 KB). Las peticiones normales pesan menos de 5 KB. */
+    private const MAX_JSON = 65536;
+
     /**
      * Prepara la respuesta como JSON y valida el método HTTP de la petición.
      *
@@ -84,20 +87,51 @@ final class Api
     /**
      * Lee y decodifica el cuerpo JSON de la petición.
      *
-     * Responde 400 si el cuerpo está vacío o no es un objeto JSON válido.
+     * Responde 413 si el cuerpo es demasiado grande y 400 si está vacío, no es
+     * un objeto JSON o trae una lista donde se espera un valor simple.
      *
+     * @param string ...$anidados Campos que sí pueden ser una lista u objeto. Sus
+     *                            elementos solo pueden llevar un nivel de valores simples.
      * @return array<string, mixed>
      */
-    public static function leerJson(): array
+    public static function leerJson(string ...$anidados): array
     {
-        $cuerpo = file_get_contents('php://input');
-        $datos = json_decode($cuerpo === false ? '' : $cuerpo, true);
+        // Se lee un byte de más para detectar el exceso sin cargar todo el cuerpo.
+        $cuerpo = (string) file_get_contents('php://input', false, null, 0, self::MAX_JSON + 1);
+
+        if (strlen($cuerpo) > self::MAX_JSON) {
+            self::error('La solicitud es demasiado grande', 413);
+        }
+
+        $datos = json_decode($cuerpo, true);
 
         if (!is_array($datos)) {
             self::error('Datos inválidos', 400);
         }
 
+        foreach ($datos as $campo => $valor) {
+            if (is_array($valor) && (!in_array($campo, $anidados, true) || !self::soloValoresSimples($valor))) {
+                self::error('Datos inválidos', 400);
+            }
+        }
+
         return $datos;
+    }
+
+    /**
+     * Indica si cada elemento es un valor simple o una lista de valores simples.
+     *
+     * @param array<mixed> $lista
+     */
+    private static function soloValoresSimples(array $lista): bool
+    {
+        foreach ($lista as $elemento) {
+            if (is_array($elemento) && array_filter($elemento, 'is_array') !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
