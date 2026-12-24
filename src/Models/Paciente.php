@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Demo\ModoDemo;
 use App\Helpers\Paginacion;
 use PDO;
 use Throwable;
@@ -21,6 +22,9 @@ use Throwable;
  */
 final class Paciente
 {
+    /** Fecha de relleno de una cuenta eliminada (la columna no admite NULL). */
+    public const NACIMIENTO_BORRADO = '1900-01-01';
+
     /** Valores válidos del ENUM pacientes.genero. */
     public const GENEROS = ['Masculino', 'Femenino', 'Otro'];
 
@@ -85,9 +89,17 @@ final class Paciente
         if ($busqueda !== '') {
             $patron = '%' . addcslashes($busqueda, '%_\\') . '%';
             // LOWER() en ambos lados: en PostgreSQL LIKE distingue mayúsculas, en MySQL no.
-            $condiciones[] = '(LOWER(nombre) LIKE LOWER(?) OR LOWER(apellido_paterno) LIKE LOWER(?)'
-                . ' OR LOWER(apellido_materno) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?))';
-            array_push($params, $patron, $patron, $patron, $patron);
+            $campos = ['nombre', 'apellido_paterno', 'apellido_materno'];
+            // En modo demo los correos van ocultos: buscarlos permitiría adivinarlos.
+            if (!ModoDemo::activo()) {
+                $campos[] = 'email';
+            }
+
+            $condiciones[] = '(' . implode(' OR ', array_map(
+                static fn (string $campo): string => "LOWER({$campo}) LIKE LOWER(?)",
+                $campos
+            )) . ')';
+            array_push($params, ...array_fill(0, count($campos), $patron));
         }
 
         if ($estadoCuenta === 'activa') {
@@ -140,6 +152,16 @@ final class Paciente
             $this->db->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * Bloquea la fila del paciente hasta que termine la transacción en curso.
+     */
+    public function bloquear(int $idPaciente): void
+    {
+        $this->db
+            ->prepare('SELECT id_paciente FROM pacientes WHERE id_paciente = ? FOR UPDATE')
+            ->execute([$idPaciente]);
     }
 
     /**
@@ -287,10 +309,10 @@ final class Paciente
 
         $stmt = $this->db->prepare(
             "UPDATE pacientes SET nombre = 'Usuario eliminado', apellido_paterno = '', apellido_materno = NULL,
-                    telefono = NULL, email = ?, cuenta_eliminada = 1
+                    telefono = NULL, email = ?, fecha_nacimiento = ?, genero = 'Otro', cuenta_eliminada = 1
              WHERE id_paciente = ? AND cuenta_eliminada = 0"
         );
-        $stmt->execute([$emailAnonimo, $idPaciente]);
+        $stmt->execute([$emailAnonimo, self::NACIMIENTO_BORRADO, $idPaciente]);
 
         if ($stmt->rowCount() === 0) {
             return false;

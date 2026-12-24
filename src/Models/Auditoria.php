@@ -99,7 +99,12 @@ final class Auditoria
     {
         [$where, $params] = self::construirFiltro($filtros);
 
-        $stmt = $this->db->prepare('SELECT COUNT(*) ' . self::FROM . ' ' . $where);
+        // La unión con pacientes y usuarios solo hace falta para buscar por nombre;
+        // sin ella, el conteo de una bitácora grande es unas diez veces más rápido.
+        $porNombre = $filtros['usuario'] !== '' && !ctype_digit($filtros['usuario']);
+        $desde = $porNombre ? self::FROM : 'FROM bitacora b';
+
+        $stmt = $this->db->prepare('SELECT COUNT(*) ' . $desde . ' ' . $where);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();

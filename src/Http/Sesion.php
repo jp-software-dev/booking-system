@@ -78,6 +78,7 @@ final class Sesion
         $_SESSION['user_name'] = $nombre;
         $_SESSION['role']      = $rol;
         $_SESSION['huella']    = self::huellaCredencial($idUsuario, $rol);
+        $_SESSION['inicio']    = time();
 
         if ($idDoctor !== null) {
             $_SESSION['doctor_id'] = $idDoctor;
@@ -86,7 +87,8 @@ final class Sesion
 
     /**
      * Cierra la sesión si la contraseña de la cuenta cambió desde que se inició,
-     * o si la cuenta ya no existe (cuenta eliminada o acceso de médico retirado).
+     * o si la cuenta ya no tiene acceso (cuenta eliminada, acceso retirado o
+     * médico dado de baja).
      *
      * Así, restablecer la contraseña expulsa a quien ya estuviera dentro.
      * Se invoca en cada petición desde config/config.php.
@@ -97,8 +99,12 @@ final class Sesion
             return;
         }
 
+        // Aunque se use sin parar, una sesión no dura más que SESSION_MAX_HOURS.
+        $maximo = max(1, (int) Env::get('SESSION_MAX_HOURS', '12')) * 3600;
+        $vigente = time() - (int) ($_SESSION['inicio'] ??= time()) < $maximo;
+
         $actual = self::huellaCredencial((int) self::usuarioId(), (string) self::rol());
-        if ($actual !== '' && hash_equals($actual, (string) ($_SESSION['huella'] ?? ''))) {
+        if ($vigente && $actual !== '' && hash_equals($actual, (string) ($_SESSION['huella'] ?? ''))) {
             return;
         }
 
@@ -115,11 +121,16 @@ final class Sesion
      */
     private static function huellaCredencial(int $idUsuario, string $rol): string
     {
-        $sql = $rol === self::ROL_PACIENTE
-            ? 'SELECT pc.password_hash FROM pacientes_credenciales pc
-               INNER JOIN pacientes p ON p.id_paciente = pc.id_paciente
-               WHERE pc.id_paciente = ? AND p.cuenta_eliminada = 0'
-            : 'SELECT password_hash FROM usuarios WHERE id_usuario = ?';
+        // El médico, además, debe seguir activo: darlo de baja no borra su cuenta.
+        $sql = match ($rol) {
+            self::ROL_PACIENTE => 'SELECT pc.password_hash FROM pacientes_credenciales pc
+                                   INNER JOIN pacientes p ON p.id_paciente = pc.id_paciente
+                                   WHERE pc.id_paciente = ? AND p.cuenta_eliminada = 0',
+            self::ROL_DOCTOR   => "SELECT u.password_hash FROM usuarios u
+                                   INNER JOIN doctores d ON d.id_doctor = u.id_doctor
+                                   WHERE u.id_usuario = ? AND u.rol = 'doctor' AND d.estado = 'Activo'",
+            default            => "SELECT password_hash FROM usuarios WHERE id_usuario = ? AND rol = 'admin'",
+        };
 
         $stmt = Database::getInstance()->prepare($sql);
         $stmt->execute([$idUsuario]);

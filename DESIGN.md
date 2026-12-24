@@ -182,6 +182,8 @@ Neutros azulados fríos con tres tapas cálidas/frescas y un único azul de acci
 **Fuente de titulares:** Nunito Sans (con Segoe UI, system-ui)
 **Fuente de texto:** Nunito Sans
 
+La fuente, Bootstrap y los iconos se sirven desde `public/assets/lib/`; no se usan CDN.
+
 **Carácter:** Una sola familia redonda y amable; la jerarquía sale del peso (400 → 800) y del tamaño, no de mezclar familias.
 
 ### Jerarquía

@@ -190,6 +190,15 @@ function notificar(tipo, mensaje, duracion = 4500) {
     setTimeout(quitar, duracion);
 }
 
+// Los <select data-enviar-al-cambiar> envían su formulario al elegir una opción
+// (la política de contenido no permite atributos onchange).
+document.addEventListener('change', (evento) => {
+    const campo = evento.target.closest('[data-enviar-al-cambiar]');
+    if (campo) {
+        campo.form.requestSubmit();
+    }
+});
+
 // Caché de CSS, JS y fuentes (ver public/sw.js). Todas las páginas viven en /public/.
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

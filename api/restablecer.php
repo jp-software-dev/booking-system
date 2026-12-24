@@ -13,6 +13,8 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Models\VerificacionCorreo;
+use App\Helpers\PoliticaContrasena;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Http\Api;
@@ -29,6 +31,10 @@ $password = (string) ($entrada['password'] ?? '');
 
 if ($token === '' || strlen($password) < 8 || strlen($password) > 200) {
     Api::error('La contraseña debe tener entre 8 y 200 caracteres');
+}
+
+if (PoliticaContrasena::filtrada($password)) {
+    Api::error(PoliticaContrasena::MENSAJE_FILTRADA);
 }
 
 $db = Database::getInstance();
@@ -49,6 +55,9 @@ try {
 
     $pacientes->actualizarHash($idPaciente, password_hash($password, PASSWORD_DEFAULT));
     $tokens->invalidarRestablecimientos($email);
+    if (VerificacionCorreo::exigida()) {
+        (new VerificacionCorreo($db))->eliminar($idPaciente);
+    }
 
     $db->commit();
 } catch (Throwable $e) {

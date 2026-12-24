@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Helpers\Cifrado;
 use App\Core\Database;
 use App\Helpers\FiltroCitas;
 use App\Helpers\Paginacion;
@@ -84,7 +85,7 @@ final class Cita
             $this->db,
             "INSERT INTO citas (id_paciente, id_doctor, id_consultorio, fecha_cita, hora_inicio, motivo_consulta, estado_cita)
              VALUES (?, ?, ?, ?, ?, ?, 'Pendiente')",
-            [$idPaciente, $idDoctor, $idConsultorio, $fecha, $hora, $motivo],
+            [$idPaciente, $idDoctor, $idConsultorio, $fecha, $hora, Cifrado::cifrar($motivo)],
             'id_cita'
         );
     }
@@ -125,7 +126,9 @@ final class Cita
         $stmt = $this->db->prepare($sql . ' FOR UPDATE');
         $stmt->execute($params);
 
-        return $stmt->fetch() ?: null;
+        $fila = $stmt->fetch();
+
+        return $fila ? Cifrado::descifrarCampos($fila, 'motivo_consulta') : null;
     }
 
     /**
@@ -146,7 +149,7 @@ final class Cita
             $sql .= ", estado_cita = 'Pendiente'";
         }
 
-        $this->db->prepare($sql . ' WHERE id_cita = ?')->execute([$fecha, $hora, $motivo, $idCita]);
+        $this->db->prepare($sql . ' WHERE id_cita = ?')->execute([$fecha, $hora, Cifrado::cifrar($motivo), $idCita]);
     }
 
     /**
@@ -242,21 +245,37 @@ final class Cita
     {
         [$where, $params] = $filtro->aSql();
 
-        $sql = 'SELECT c.id_cita, c.fecha_cita, c.hora_inicio, c.motivo_consulta, c.estado_cita,
-                       p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
-                       d.nombre AS doctor_nombre, d.apellido_paterno AS doctor_apellido,
-                       co.nombre AS consultorio_nombre
-                ' . self::FROM_PANEL . ' ' . $where . '
-                ORDER BY c.fecha_cita DESC, c.hora_inicio DESC';
+        $columnas = 'SELECT c.id_cita, c.fecha_cita, c.hora_inicio, c.motivo_consulta, c.estado_cita,
+                            p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
+                            d.nombre AS doctor_nombre, d.apellido_paterno AS doctor_apellido,
+                            co.nombre AS consultorio_nombre ';
+        $orden = ' ORDER BY c.fecha_cita DESC, c.hora_inicio DESC, c.id_cita DESC';
 
         if ($paginacion !== null) {
-            return $paginacion->consultar($this->db, $sql, $params);
+            // Primero se eligen los ids de la página y después se unen sus datos:
+            // si se une todo antes de ordenar, MariaDB recorre la tabla entera.
+            $ids = 'SELECT c.id_cita FROM citas c'
+                . ($filtro->paciente !== '' ? ' JOIN pacientes p ON c.id_paciente = p.id_paciente' : '')
+                . ' ' . $where . $orden;
+
+            $filas = $paginacion->consultar(
+                $this->db,
+                $ids,
+                $params,
+                $columnas . 'FROM (%s) pagina
+                    JOIN citas c ON c.id_cita = pagina.id_cita
+                    JOIN pacientes p ON c.id_paciente = p.id_paciente
+                    JOIN doctores d ON c.id_doctor = d.id_doctor
+                    LEFT JOIN consultorios co ON c.id_consultorio = co.id_consultorio' . $orden
+            );
+
+            return Cifrado::descifrarCampos($filas, 'motivo_consulta');
         }
 
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare($columnas . self::FROM_PANEL . ' ' . $where . $orden);
         $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
     }
 
     /**
@@ -288,9 +307,11 @@ final class Cita
      * @param int  $idPaciente      Paciente.
      * @param bool $incluirOcultas  true para incluir las que el paciente quitó de su
      *                              historial (vista del administrador y exportación de datos).
+     * @param list<string> $estados Estados a incluir (todos por defecto).
+     * @param Paginacion|null $paginacion Página a traer, o null para traer todas.
      * @return list<array<string, mixed>>
      */
-    public function listarPorPaciente(int $idPaciente, bool $incluirOcultas): array
+    public function listarPorPaciente(int $idPaciente, bool $incluirOcultas, array $estados = self::ESTADOS, ?Paginacion $paginacion = null): array
     {
         $sql = 'SELECT c.id_cita, c.fecha_cita, c.hora_inicio, c.motivo_consulta, c.estado_cita,
                        d.nombre AS doctor_nombre, d.apellido_paterno AS doctor_apellido,
@@ -298,16 +319,47 @@ final class Cita
                 FROM citas c
                 JOIN doctores d ON c.id_doctor = d.id_doctor
                 LEFT JOIN consultorios co ON c.id_consultorio = co.id_consultorio
-                WHERE c.id_paciente = ?';
+                WHERE ';
+        [$condicion, $params] = self::filtroPaciente($idPaciente, $incluirOcultas, $estados);
+        $sql .= $condicion . ' ORDER BY c.fecha_cita DESC, c.hora_inicio DESC, c.id_cita DESC';
 
-        if (!$incluirOcultas) {
-            $sql .= ' AND c.oculto_para_paciente = 0';
+        if ($paginacion !== null) {
+            return Cifrado::descifrarCampos($paginacion->consultar($this->db, $sql, $params), 'motivo_consulta');
         }
 
-        $stmt = $this->db->prepare($sql . ' ORDER BY c.fecha_cita DESC, c.hora_inicio DESC');
-        $stmt->execute([$idPaciente]);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
+    }
+
+    /**
+     * Cuenta las citas de un paciente con los mismos criterios que listarPorPaciente().
+     *
+     * @param list<string> $estados Estados a incluir (todos por defecto).
+     */
+    public function contarPorPaciente(int $idPaciente, bool $incluirOcultas, array $estados = self::ESTADOS): int
+    {
+        [$condicion, $params] = self::filtroPaciente($idPaciente, $incluirOcultas, $estados);
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM citas c WHERE ' . $condicion);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param list<string> $estados
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private static function filtroPaciente(int $idPaciente, bool $incluirOcultas, array $estados): array
+    {
+        $condicion = 'c.id_paciente = ? AND c.estado_cita IN (' . implode(', ', array_fill(0, count($estados), '?')) . ')';
+
+        if (!$incluirOcultas) {
+            $condicion .= ' AND c.oculto_para_paciente = 0';
+        }
+
+        return [$condicion, [$idPaciente, ...array_values($estados)]];
     }
 
     /**
@@ -425,7 +477,9 @@ final class Cita
         );
         $stmt->execute([$idCita]);
 
-        return $stmt->fetch() ?: null;
+        $fila = $stmt->fetch();
+
+        return $fila ? Cifrado::descifrarCampos($fila, 'motivo_consulta') : null;
     }
 
     /**
@@ -452,7 +506,7 @@ final class Cita
         );
         $stmt->execute([$idDoctor, $desde, $hasta]);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
     }
 
     /**
