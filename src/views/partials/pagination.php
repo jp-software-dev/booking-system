@@ -3,8 +3,8 @@
  * PARCIAL: PAGINADOR DE LISTADOS
  *
  * Dibuja «Anterior  1 … 4 5 [6] 7 8 … N  Siguiente» y el selector de registros
- * por página. Lo usan admin.php, admin_historial.php, admin_bitacora.php y
- * admin_pacientes.php.
+ * por página. Lo usan admin.php, admin_historial.php, admin_bitacora.php,
+ * admin_pacientes.php, historial.php y doctor_recetas.php.
  *
  * Variables que la página debe definir antes de incluirlo:
  * @var \App\Helpers\Paginacion $paginacion     Estado de la paginación.

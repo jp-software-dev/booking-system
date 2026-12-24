@@ -15,16 +15,21 @@ require_once __DIR__ . '/../config/config.php';
 
 use App\Helpers\AppointmentValidator;
 use App\Helpers\Horario;
+use App\Helpers\Paginacion;
 use App\Http\Sesion;
 use App\Models\Cita;
 
 Sesion::exigirRol(Sesion::ROL_PACIENTE);
 
 // === DATOS ===
-$citas = (new Cita())->listarPorPaciente((int) Sesion::usuarioId(), false);
+$modelo = new Cita();
+$idPaciente = (int) Sesion::usuarioId();
+$estadosCerrados = array_values(array_diff(Cita::ESTADOS, Cita::ESTADOS_ACTIVOS));
 
-$citasActivas = array_filter($citas, static fn (array $c): bool => in_array($c['estado_cita'], Cita::ESTADOS_ACTIVOS, true));
-$citasPasadas = array_filter($citas, static fn (array $c): bool => !in_array($c['estado_cita'], Cita::ESTADOS_ACTIVOS, true));
+// Las próximas se muestran todas (están limitadas por el cupo); el historial, por páginas.
+$citasActivas = $modelo->listarPorPaciente($idPaciente, false, Cita::ESTADOS_ACTIVOS);
+$paginacion = new Paginacion($modelo->contarPorPaciente($idPaciente, false, $estadosCerrados), $_GET);
+$citasPasadas = $modelo->listarPorPaciente($idPaciente, false, $estadosCerrados, $paginacion);
 
 // === VISTA ===
 $tituloPagina = 'Mis citas';
@@ -34,7 +39,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     <div class="ma-encabezado-pagina">
         <div>
             <h1 class="ma-titulo">Mis citas</h1>
-            <p class="ma-subtitulo"><?= count($citasActivas) ?> próxima(s) · <?= count($citasPasadas) ?> en tu historial</p>
+            <p class="ma-subtitulo"><?= count($citasActivas) ?> próxima(s) · <?= $paginacion->totalRegistros ?> en tu historial</p>
         </div>
         <a href="agenda.php" class="btn btn-primary"><i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Agendar una cita</a>
     </div>
@@ -98,6 +103,9 @@ require __DIR__ . '/../src/views/layout/header.php';
                 </li>
             <?php endforeach; ?>
         </ul>
+        <?php if ($paginacion->totalPaginas > 1): ?>
+            <?php $itemsMostrados = count($citasPasadas); require __DIR__ . '/../src/views/partials/pagination.php'; ?>
+        <?php endif; ?>
     </section>
 </div>
 

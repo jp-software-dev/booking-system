@@ -17,7 +17,7 @@ use PDO;
 final class Paginacion
 {
     /** Tamaños de página que el usuario puede elegir. */
-    public const OPCIONES_POR_PAGINA = [50, 100, 200, 500];
+    public const OPCIONES_POR_PAGINA = [50, 100, 200];
 
     /** Registros por página. */
     public readonly int $porPagina;
