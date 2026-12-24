@@ -462,6 +462,30 @@ check("la bitácora registra las recetas emitidas", "emitir_receta" in html and 
 codigo, cuerpo = d.pedir("/api/exportar_bitacora.php?formato=csv")
 check("un paciente no exporta la bitácora -> 403", codigo == 403, codigo)
 
+# === LÍMITES Y ENTRADAS MAL FORMADAS ===
+x = Cliente()
+x.pagina("/public/login.php")
+codigo, r = x.api("auth.php", {"usuario": ["a"], "password": "b"})
+check("lista donde se espera texto -> 400", codigo == 400, (codigo, r))
+codigo, r = x.api("auth.php", {"usuario": "a" * 70000, "password": "b"})
+check("cuerpo demasiado grande -> 413", codigo == 413, codigo)
+check("cada respuesta lleva identificador", "X-Request-Id" in x.ultimas_cabeceras, list(x.ultimas_cabeceras))
+
+codigos = [d.pedir("/api/exportar_datos_paciente.php")[0] for _ in range(11)]
+check("PDF: 10 seguidos y el 11.º -> 429", codigos == [200] * 10 + [429], codigos)
+check("el 429 indica cuándo reintentar", int(d.ultimas_cabeceras.get("Retry-After", 0)) > 0, list(d.ultimas_cabeceras))
+
+correo_limite = f"nadie{int(time.time())}@example.com"
+rl = Cliente()
+rl.pagina("/public/recuperar.php")
+respuestas = [rl.api("recuperar.php", {"email": correo_limite})[0] for _ in range(4)]
+check("recuperar: el límite por correo no cambia la respuesta", respuestas == [200] * 4, respuestas)
+
+if ARGS.log:
+    for n in range(7):
+        codigo, r = d.api("push_suscribir.php", {"endpoint": f"https://fcm.googleapis.com/fcm/send/limite-{n}", "keys": {"p256dh": "AAAA", "auth": "AAAA"}})
+    check("suscribir varios navegadores sigue funcionando", codigo == 200, (codigo, r))
+
 # === RESUMEN ===
 fallas = [nombre for nombre, paso in resultados if not paso]
 print(f"\nTOTAL: {len(resultados)} pruebas, {len(fallas)} fallas")
