@@ -19,6 +19,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Helpers\PoliticaContrasena;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -97,6 +98,10 @@ if ($password !== $confirmacion) {
 
 if (strlen($password) < 8 || strlen($password) > 200) {
     Api::error('La contraseña debe tener entre 8 y 200 caracteres');
+}
+
+if (PoliticaContrasena::filtrada($password)) {
+    Api::error(PoliticaContrasena::MENSAJE_FILTRADA);
 }
 
 // === FECHA DE NACIMIENTO Y MAYORÍA DE EDAD ===
