@@ -5,6 +5,8 @@
  *
  * Dos modos según la URL:
  *   - admin_pacientes.php          Listado paginado con búsqueda por nombre o correo.
+ *
+ * En modo demo el correo y el teléfono se muestran enmascarados y no se busca por correo.
  *   - admin_pacientes.php?ver=ID   Ficha del paciente con su historial completo
  *                                  (incluye las citas que el paciente ocultó de su vista).
  *
@@ -13,6 +15,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Demo\ModoDemo;
 use App\Helpers\Paginacion;
 use App\Http\Sesion;
 use App\Models\Cita;
@@ -62,8 +65,8 @@ require __DIR__ . '/../src/views/layout/header.php';
                     <div class="col-md-4"><span class="text-secondary small d-block">Nombre completo</span><span class="fw-medium"><?= e(trim($paciente['nombre'] . ' ' . $paciente['apellido_paterno'] . ' ' . ($paciente['apellido_materno'] ?? ''))) ?></span></div>
                     <div class="col-md-4"><span class="text-secondary small d-block">Fecha de nacimiento</span><span class="fw-medium"><?= fecha_corta($paciente['fecha_nacimiento']) ?></span></div>
                     <div class="col-md-4"><span class="text-secondary small d-block">Género</span><span class="fw-medium"><?= e($paciente['genero']) ?></span></div>
-                    <div class="col-md-4"><span class="text-secondary small d-block">Teléfono</span><span class="fw-medium"><?= e($paciente['telefono'] ?? 'N/A') ?></span></div>
-                    <div class="col-md-4"><span class="text-secondary small d-block">Correo</span><span class="fw-medium"><?= e($paciente['email']) ?></span></div>
+                    <div class="col-md-4"><span class="text-secondary small d-block">Teléfono</span><span class="fw-medium"><?= e(ModoDemo::telefonoVisible($paciente['telefono'], (string) $paciente['email'])) ?></span></div>
+                    <div class="col-md-4"><span class="text-secondary small d-block">Correo</span><span class="fw-medium"><?= e(ModoDemo::correoVisible((string) $paciente['email'])) ?></span></div>
                 </div>
             </div>
         </div>
@@ -116,8 +119,8 @@ require __DIR__ . '/../src/views/layout/header.php';
             <div class="bg-light p-3 border-bottom">
                 <form method="GET" class="row g-2 align-items-end">
                     <div class="col-md-5">
-                        <label for="busqueda" class="form-label small fw-bold text-secondary mb-1">Buscar por nombre o correo</label>
-                        <input type="text" name="q" id="busqueda" class="form-control form-control-sm" placeholder="Ej. Juan Pérez, juan@correo.com" value="<?= e($busqueda) ?>">
+                        <label for="busqueda" class="form-label small fw-bold text-secondary mb-1"><?= ModoDemo::activo() ? 'Buscar por nombre' : 'Buscar por nombre o correo' ?></label>
+                        <input type="text" name="q" id="busqueda" class="form-control form-control-sm" placeholder="<?= ModoDemo::activo() ? 'Ej. Ana López' : 'Ej. Ana López, ana@example.com' ?>" value="<?= e($busqueda) ?>">
                     </div>
                     <div class="col-md-3">
                         <label for="estado_cuenta" class="form-label small fw-bold text-secondary mb-1">Estado de cuenta</label>
@@ -151,8 +154,8 @@ require __DIR__ . '/../src/views/layout/header.php';
                                     <div class="fw-bold text-dark"><?= e(trim($p['nombre'] . ' ' . $p['apellido_paterno'] . ' ' . ($p['apellido_materno'] ?? ''))) ?></div>
                                     <?php if ($p['cuenta_eliminada']): ?><small class="badge bg-danger-subtle text-danger-emphasis">Cuenta eliminada</small><?php endif; ?>
                                 </td>
-                                <td class="text-secondary" data-label="Correo"><?= e($p['email']) ?></td>
-                                <td class="text-secondary" data-label="Teléfono"><?= e($p['telefono'] ?? 'N/A') ?></td>
+                                <td class="text-secondary" data-label="Correo"><?= e(ModoDemo::correoVisible((string) $p['email'])) ?></td>
+                                <td class="text-secondary" data-label="Teléfono"><?= e(ModoDemo::telefonoVisible($p['telefono'], (string) $p['email'])) ?></td>
                                 <td class="text-end pe-4">
                                     <a href="admin_pacientes.php?ver=<?= (int) $p['id_paciente'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">Ver historial</a>
                                 </td>
