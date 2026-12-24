@@ -73,6 +73,7 @@ jobs:
       DB_SSLMODE: disable
       SESSION_DRIVER: ${{ matrix.sesiones }}
       MAIL_DRIVER: log
+      HIBP_CHECK: "false"
       DEMO_MODE: "true"
       TRUST_PROXY: "false"
 
@@ -115,6 +116,21 @@ jobs:
 
       - name: Pruebas de integración
         run: python3 tests/prueba_integracion.py --base http://127.0.0.1:8000 --log "$RUNNER_TEMP/php.log"
+
+      # Segunda instancia sin modo demo, con las opciones de acceso activadas.
+      - name: Pruebas de autenticación
+        env:
+          DEMO_MODE: "false"
+          TWO_FACTOR: "true"
+          EMAIL_VERIFICATION: "true"
+          HIBP_CHECK: "true"
+          HIBP_URL: http://127.0.0.1:8002/range
+          TRUST_PROXY: "true"
+          URL_BASE: http://127.0.0.1:8001
+        run: |
+          VERCEL=1 php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" -S 127.0.0.1:8001 api/vercel.php > /dev/null 2>&1 &
+          sleep 2
+          python tests/prueba_autenticacion.py --base http://127.0.0.1:8001 --log "$RUNNER_TEMP/php.log"
 
       - name: Sin errores ni avisos de PHP
         run: |
