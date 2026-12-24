@@ -13,6 +13,9 @@ Uso:
     python tests/prueba_integracion.py --base http://127.0.0.1:8000 --log /ruta/php.log
 
     --base  URL donde corre la aplicación (sin "/" final).
+    La app debe correr con TRUST_PROXY=true: los límites de intentos se prueban
+    simulando varias IP con la cabecera X-Real-IP.
+
     --log   Log de PHP donde MAIL_DRIVER=log escribe los correos. Sin él se omite
             la parte de recuperación de contraseña que necesita leer el correo.
 
@@ -235,6 +238,38 @@ check("el formato JSON ya no existe: se entrega el PDF", codigo == 200 and cuerp
 codigo, r = p.api("update_status.php", {"id_cita": 1, "estado": "Confirmada"})
 check("paciente no puede usar endpoint de admin -> 403", codigo == 403, (codigo, r))
 
+# === LÍMITE DE INTENTOS DE LOGIN ===
+def intentar(cliente, ip, usuario, clave):
+    """Intenta entrar como si la petición viniera de la IP indicada."""
+    codigo, _ = cliente.pedir("/api/auth.php", {"usuario": usuario, "password": clave},
+                              cabeceras={"X-CSRF-Token": cliente.csrf, "X-Real-IP": ip})
+    return codigo
+
+
+def cliente_login():
+    cliente = Cliente()
+    cliente.pagina("/public/login.php")
+    return cliente
+
+
+# Un acierto con otra cuenta no borra los fallos de la IP.
+atacante, propio = cliente_login(), cliente_login()
+fallos = [intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta") for _ in range(4)]
+acierto = intentar(propio, "203.0.113.10", "paciente@example.com", PASSWORD_DEMO)
+quinto = intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta")
+sexto = intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta")
+check("un login correcto no reinicia los fallos de la IP",
+      fallos == [401] * 4 and acierto == 200 and quinto == 401 and sexto == 429, (fallos, acierto, quinto, sexto))
+
+# Los aciertos no gastan intentos.
+aciertos = [intentar(cliente_login(), "203.0.113.11", "paciente@example.com", PASSWORD_DEMO) for _ in range(7)]
+check("los logins correctos no consumen el límite de la IP", aciertos == [200] * 7, aciertos)
+
+# Intentos repartidos entre varias IP contra la misma cuenta.
+objetivo = f"ci.objetivo{int(time.time())}"
+repartidos = [intentar(atacante, f"203.0.113.{20 + i}", objetivo, "incorrecta") for i in range(11)]
+check("11 fallos contra una cuenta desde IP distintas -> 429", repartidos == [401] * 10 + [429], repartidos)
+
 # === RECUPERACIÓN DE CONTRASEÑA (necesita el log de PHP) ===
 rec = Cliente()
 rec.pagina("/public/recuperar.php")
@@ -357,6 +392,31 @@ check("historial del paciente de prueba con citas", codigo == 200 and "Reprogram
 codigo, r = Cliente().api("demo_reset.php", csrf=False)
 check("reinicio sin secreto -> 401", codigo == 401, (codigo, r))
 
+# === DEMO: EL PANEL NO EXPONE EL CONTACTO DE QUIEN SE REGISTRA ===
+sello = int(time.time())
+apellido_oculto = f"Oculto{''.join(chr(ord('a') + int(c)) for c in str(sello))}"
+correo_oculto, telefono_oculto = f"visitante{sello}@example.com", "5598765432"
+visitante = Cliente()
+visitante.pagina("/public/registro.php")
+codigo, cuerpo = visitante.pedir("/api/auth_registro.php", cabeceras={"X-CSRF-Token": visitante.csrf}, multipart=dict(
+    nombre="Visitante", apellido_paterno=apellido_oculto, apellido_materno="", email=correo_oculto,
+    telefono=telefono_oculto, fecha_nacimiento="1990-05-05", genero="Otro", password="ClaveSegura123",
+    confirm_password="ClaveSegura123", sitio_web=""))
+check("se registra un visitante", codigo == 200 and b'"success"' in cuerpo, cuerpo[:200])
+
+codigo, html = a.pagina("/public/admin_pacientes.php?q=" + apellido_oculto)
+ficha = re.search(r'admin_pacientes\.php\?ver=(\d+)', html)
+check("demo: el listado encuentra al visitante por nombre", ficha is not None, codigo)
+check("demo: el listado oculta su correo y teléfono",
+      correo_oculto not in html and telefono_oculto not in html and "v•••@•••" in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?ver=" + (ficha.group(1) if ficha else "0"))
+check("demo: la ficha oculta su correo y teléfono",
+      apellido_oculto in html and correo_oculto not in html and telefono_oculto not in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?q=" + correo_oculto.split("@")[0])
+check("demo: no se le puede buscar por correo", apellido_oculto not in html and "No se encontraron pacientes" in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?q=Demo")
+check("demo: el contacto del paciente de prueba sí se ve", "paciente@example.com" in html, codigo)
+
 # === MÉDICO: AGENDA, RECETAS Y PERMISOS ===
 doc = Cliente()
 doc.pagina("/public/login.php")
@@ -467,6 +527,27 @@ codigo, r = a.api("gestionar_acceso_doctor.php", {"id_doctor": id_doc, "accion":
 check("quitar acceso de un médico", r.get("status") == "success", r)
 codigo, r = Cliente().api("gestionar_acceso_doctor.php", {"id_doctor": id_doc, "accion": "quitar"}, csrf=False)
 check("gestionar accesos sin sesión -> rechazado", codigo in (401, 403), (codigo, r))
+
+# Un médico dado de baja pierde la sesión que ya tenía abierta.
+codigo, html = a.pagina("/public/admin_equipo.php")
+especialidad = re.search(r'name="id_especialidad".*?<option value="(\d+)"', html, re.S)
+apellido = f"Baja{int(time.time())}"
+a.api("add_personal.php", {"tipo": "doctor", "nombre": "Medico", "apellido_paterno": apellido,
+                          "id_especialidad": especialidad.group(1) if especialidad else 1, "id_consultorio": ""})
+codigo, html = a.pagina("/public/admin_equipo.php")
+alta = re.search(r'data-acceso-doctor\s+data-id="(\d+)" data-nombre="Medico ' + apellido + '"', html)
+id_baja = alta.group(1) if alta else None
+usuario_baja = f"ci.baja{int(time.time())}"
+a.api("gestionar_acceso_doctor.php", {"id_doctor": id_baja, "accion": "crear", "usuario": usuario_baja, "password": "ClaveDoctor1"})
+de_baja = Cliente()
+de_baja.pagina("/public/login.php")
+codigo, r = de_baja.api("auth.php", {"usuario": usuario_baja, "password": "ClaveDoctor1"})
+codigo, _ = de_baja.api("get_citas.php", metodo="GET")
+check("el médico tiene sesión antes de la baja", codigo == 200, codigo)
+codigo, r = a.api("delete_personal.php", {"id": id_baja, "tipo": "doctor"})
+check("admin da de baja al médico", r.get("status") == "success", r)
+codigo, _ = de_baja.api("get_citas.php", metodo="GET")
+check("la sesión del médico dado de baja se cierra -> 401", codigo == 401, codigo)
 
 codigo, cuerpo = a.pedir("/api/exportar_bitacora.php?formato=csv")
 check("bitácora en CSV", codigo == 200 and cuerpo.startswith(b"\xef\xbb\xbfID,Fecha"), cuerpo[:40])

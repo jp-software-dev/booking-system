@@ -235,6 +235,11 @@ Son públicas a propósito: aparecen en la pantalla de inicio de sesión. Con
 cuenta del paciente de prueba, ni quitar o cambiar el acceso del médico de
 prueba.
 
+Como la cuenta del administrador es pública, con `DEMO_MODE=true` el panel
+muestra enmascarados el correo y el teléfono de los pacientes (excepto los del
+paciente de prueba) y no permite buscarlos por correo. Los nombres y los motivos
+de consulta sí se ven: la demo debe usarse solo con datos ficticios.
+
 ## 8. Límites de los planes gratuitos
 
 - **Vercel Hobby:** solo para uso personal y no comercial (una demo de portafolio
