@@ -13,7 +13,7 @@
 
 ## 🌐 Demo en vivo
 
-**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — todos los datos son ficticios y se reinician cada día.
+**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — todos los datos son ficticios y se reinician cada día. Como la cuenta de administrador es pública, el panel oculta el correo y el teléfono de quienes se registran.
 
 | Rol | Usuario | Contraseña |
 |-----|---------|------------|

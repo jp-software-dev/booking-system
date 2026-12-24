@@ -342,6 +342,31 @@ check("historial del paciente de prueba con citas", codigo == 200 and "Reprogram
 codigo, r = Cliente().api("demo_reset.php", csrf=False)
 check("reinicio sin secreto -> 401", codigo == 401, (codigo, r))
 
+# === DEMO: EL PANEL NO EXPONE EL CONTACTO DE QUIEN SE REGISTRA ===
+sello = int(time.time())
+apellido_oculto = f"Oculto{''.join(chr(ord('a') + int(c)) for c in str(sello))}"
+correo_oculto, telefono_oculto = f"visitante{sello}@example.com", "5598765432"
+visitante = Cliente()
+visitante.pagina("/public/registro.php")
+codigo, cuerpo = visitante.pedir("/api/auth_registro.php", cabeceras={"X-CSRF-Token": visitante.csrf}, multipart=dict(
+    nombre="Visitante", apellido_paterno=apellido_oculto, apellido_materno="", email=correo_oculto,
+    telefono=telefono_oculto, fecha_nacimiento="1990-05-05", genero="Otro", password="ClaveSegura123",
+    confirm_password="ClaveSegura123", sitio_web=""))
+check("se registra un visitante", codigo == 200 and b'"success"' in cuerpo, cuerpo[:200])
+
+codigo, html = a.pagina("/public/admin_pacientes.php?q=" + apellido_oculto)
+ficha = re.search(r'admin_pacientes\.php\?ver=(\d+)', html)
+check("demo: el listado encuentra al visitante por nombre", ficha is not None, codigo)
+check("demo: el listado oculta su correo y teléfono",
+      correo_oculto not in html and telefono_oculto not in html and "v•••@•••" in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?ver=" + (ficha.group(1) if ficha else "0"))
+check("demo: la ficha oculta su correo y teléfono",
+      apellido_oculto in html and correo_oculto not in html and telefono_oculto not in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?q=" + correo_oculto.split("@")[0])
+check("demo: no se le puede buscar por correo", apellido_oculto not in html and "No se encontraron pacientes" in html, codigo)
+codigo, html = a.pagina("/public/admin_pacientes.php?q=Demo")
+check("demo: el contacto del paciente de prueba sí se ve", "paciente@example.com" in html, codigo)
+
 # === MÉDICO: AGENDA, RECETAS Y PERMISOS ===
 doc = Cliente()
 doc.pagina("/public/login.php")
