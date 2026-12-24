@@ -139,6 +139,10 @@ El paciente activa los avisos push en «Mi semana» con **Activar avisos** y pue
 * Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
 * El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
 
+## ⚡ Interfaz
+
+* **Uso:** el Service Worker guarda solo CSS, JS y fuentes con versión, nunca páginas ni datos; cambiar el estado de una cita no recarga el panel.
+
 ## ✅ Pruebas automáticas
 
 [`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel.
