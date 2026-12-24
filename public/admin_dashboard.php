@@ -193,11 +193,14 @@ async function cargarDashboard(params) {
     // Al cambiar de rango se cancela la petición anterior: su respuesta ya no interesa.
     peticionActual?.abort();
     const peticion = peticionActual = new AbortController();
+    const pagina = document.querySelector('.ma-pagina');
+    pagina.classList.add('ma-cargando');
     const data = await apiClient.get('get_totales.php?' + new URLSearchParams(params).toString(), peticion.signal);
 
     if (peticion.signal.aborted) {
         return;
     }
+    pagina.classList.remove('ma-cargando');
 
     if (!data || data.status !== 'success') {
         mostrarErrorDashboard(data ? data.message : 'No se pudieron cargar las métricas');

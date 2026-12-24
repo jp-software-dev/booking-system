@@ -293,4 +293,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     // === INICIO ===
     await cargarHorariosOcupados();
     actualizarTodo();
+    document.getElementById('agenda-grid-container').classList.remove('ma-cargando');
 });
