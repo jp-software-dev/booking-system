@@ -229,6 +229,10 @@ Son públicas a propósito: aparecen en la pantalla de inicio de sesión. Con
 cuenta del paciente de prueba, ni quitar o cambiar el acceso del médico de
 prueba.
 
+En una instalación real (sin `DEMO_MODE`) puedes activar `TWO_FACTOR` y
+`EMAIL_VERIFICATION` después de ejecutar
+`database/migration_autenticacion_pgsql.sql` con `SET search_path TO mediagenda;`.
+
 ## 8. Límites de los planes gratuitos
 
 - **Vercel Hobby:** solo para uso personal y no comercial (una demo de portafolio
