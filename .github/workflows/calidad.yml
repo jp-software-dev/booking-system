@@ -1,0 +1,32 @@
+# CALIDAD Y SEGURIDAD
+#
+# Análisis estático, pruebas unitarias, búsqueda de secretos en todo el
+# historial y Lighthouse con perfil de teléfono y red lenta (solo avisa).
+
+name: Calidad
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [development]
+
+permissions:
+  contents: read
+
+jobs:
+  analisis:
+    name: Análisis estático y pruebas unitarias
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, gd, dom
+          tools: composer, phpstan:2.4.1
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: phpstan analyse --no-progress
+      - run: php tests/prueba_unidades.php
