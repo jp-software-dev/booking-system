@@ -50,6 +50,29 @@ final class RateLimiter
     }
 
     /**
+     * Segundos que faltan para que la clave vuelva a admitir intentos.
+     *
+     * @param string $clave   Identificador limitado.
+     * @param int    $ventana Duración de la ventana en segundos.
+     */
+    public static function segundosRestantes(string $clave, int $ventana): int
+    {
+        $stmt = Database::getInstance()->prepare('SELECT first_attempt, blocked_until FROM login_attempts WHERE identificador = ?');
+        $stmt->execute([$clave]);
+        $fila = $stmt->fetch();
+
+        if (!$fila) {
+            return 1;
+        }
+
+        $fin = !empty($fila['blocked_until'])
+            ? (int) strtotime((string) $fila['blocked_until'])
+            : (int) strtotime((string) $fila['first_attempt']) + $ventana;
+
+        return max(1, $fin - time());
+    }
+
+    /**
      * Ejecuta la operación con un cerrojo exclusivo para la clave.
      *
      * En PostgreSQL el cerrojo dura lo que la transacción (compatible con el

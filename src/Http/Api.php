@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Helpers\CsrfHelper;
+use App\Helpers\RateLimiter;
 
 /**
  * UTILIDADES PARA LOS ENDPOINTS JSON DE /api
@@ -56,6 +57,28 @@ final class Api
         }
 
         return (int) Sesion::usuarioId();
+    }
+
+    /**
+     * Limita cuántas veces un usuario puede repetir una acción desde una IP.
+     *
+     * Responde 429 con Retry-After cuando se supera. La clave combina usuario e
+     * IP para que los visitantes de las cuentas compartidas de la demo no se
+     * bloqueen entre sí.
+     *
+     * @param string $accion    Nombre corto de la acción (ej. 'cita', 'pdf').
+     * @param int    $idUsuario Usuario autenticado.
+     * @param int    $maximo    Veces permitidas dentro de la ventana.
+     * @param int    $ventana   Duración de la ventana en segundos.
+     */
+    public static function limitar(string $accion, int $idUsuario, int $maximo, int $ventana): void
+    {
+        $clave = RateLimiter::claveParaIp($accion . '_' . Sesion::rol() . $idUsuario);
+
+        if (!RateLimiter::consumir($clave, $maximo, $ventana, $maximo)) {
+            header('Retry-After: ' . RateLimiter::segundosRestantes($clave, $ventana));
+            self::error('Hiciste demasiadas solicitudes seguidas. Espera un momento.', 429);
+        }
     }
 
     /**

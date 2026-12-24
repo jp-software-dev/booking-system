@@ -23,5 +23,7 @@ Api::iniciar('POST');
 $idUsuario = Api::exigirSesion(Sesion::ROL_PACIENTE, Sesion::ROL_ADMIN);
 $entrada = Api::leerJson();
 Api::exigirCsrf($entrada);
+// Cada cambio envía correos: se limita para que no se puedan provocar en bucle.
+Api::limitar('cita', $idUsuario, 30, 600);
 
 Api::responderResultado((new AppointmentController())->create($entrada, $idUsuario, (string) Sesion::rol()));
