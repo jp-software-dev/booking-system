@@ -143,6 +143,16 @@ final class Paciente
     }
 
     /**
+     * Bloquea la fila del paciente hasta que termine la transacción en curso.
+     */
+    public function bloquear(int $idPaciente): void
+    {
+        $this->db
+            ->prepare('SELECT id_paciente FROM pacientes WHERE id_paciente = ? FOR UPDATE')
+            ->execute([$idPaciente]);
+    }
+
+    /**
      * Indica si un correo ya está registrado (sin distinguir mayúsculas).
      *
      * @param string   $email     Correo a buscar.
