@@ -41,6 +41,7 @@ que se le aplicaron después, en el orden en que se agregaron al repositorio:
 | 14 | `migration_eliminar_curp.sql` | Elimina `pacientes.curp`. **Irreversible.** |
 | 15 | `migration_sesiones.sql` | Tabla `sesiones`. Solo si se usa `SESSION_DRIVER=database`. |
 | 16 | `migration_recetas_tratamientos.sql` | Rol `doctor` en `usuarios` (columna `id_doctor`), tablas `recetas`, `tratamientos`, `tomas` y `suscripciones_push`. Para PostgreSQL: `migration_recetas_tratamientos_pgsql.sql`. |
+| 17 | `migration_cola_trabajos.sql` | Tabla `trabajos`. Solo si se usa `MAIL_QUEUE=true`. Para PostgreSQL: `migration_cola_trabajos_pgsql.sql`. |
 
 ## Antes de aplicar una migración
 

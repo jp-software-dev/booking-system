@@ -124,6 +124,9 @@ jobs:
       - name: Pruebas de reglas de citas
         run: php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_reglas.php
 
+      - name: Pruebas de la cola de trabajos
+        run: MAIL_QUEUE=true MAIL_DRIVER=log php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_cola.php
+
       - name: Sin errores ni avisos de PHP
         run: |
           if grep -E "PHP (Fatal error|Warning|Notice|Deprecated|Parse error)" "$RUNNER_TEMP/php.log"; then
