@@ -17,6 +17,8 @@ use PDO;
  */
 final class DatosPaciente
 {
+    public const TEXTO_BORRADO = 'Eliminado por el usuario';
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -64,6 +66,30 @@ final class DatosPaciente
     }
 
     /**
+     * Borra los datos clínicos y técnicos. Llamar dentro de la transacción de la
+     * baja y ANTES de anonimizar, porque usa el correo actual.
+     */
+    public function borrar(int $idPaciente): void
+    {
+        // Los detalles de la bitácora llevan nombres y medicamentos.
+        $this->ejecutar(
+            "UPDATE bitacora SET detalle = NULL WHERE
+                (rol = 'paciente' AND id_usuario = ?)
+                OR (entidad = 'paciente' AND id_entidad = ?)
+                OR (entidad = 'receta' AND id_entidad IN (SELECT id_receta FROM recetas WHERE id_paciente = ?))
+                OR (entidad = 'tratamiento' AND id_entidad IN (SELECT id_tratamiento FROM tratamientos WHERE id_paciente = ?))",
+            [$idPaciente, $idPaciente, $idPaciente, $idPaciente]
+        );
+        $this->ejecutar('DELETE FROM password_resets WHERE email IN (SELECT email FROM pacientes WHERE id_paciente = ?)', [$idPaciente]);
+        $this->ejecutar('DELETE FROM cambios_password_pendientes WHERE id_paciente = ?', [$idPaciente]);
+        $this->ejecutar('DELETE FROM suscripciones_push WHERE id_paciente = ?', [$idPaciente]);
+        // Las tomas se borran en cascada.
+        $this->ejecutar('DELETE FROM tratamientos WHERE id_paciente = ?', [$idPaciente]);
+        $this->ejecutar('UPDATE recetas SET diagnostico = ?, indicaciones = NULL WHERE id_paciente = ?', [self::TEXTO_BORRADO, $idPaciente]);
+        $this->ejecutar('UPDATE citas SET motivo_consulta = ? WHERE id_paciente = ?', [self::TEXTO_BORRADO, $idPaciente]);
+    }
+
+    /**
      * @param list<mixed> $params
      * @return list<array<string, mixed>>
      */
@@ -75,4 +101,11 @@ final class DatosPaciente
         return $stmt->fetchAll();
     }
 
+    /**
+     * @param list<mixed> $params
+     */
+    private function ejecutar(string $sql, array $params): void
+    {
+        $this->db->prepare($sql)->execute($params);
+    }
 }

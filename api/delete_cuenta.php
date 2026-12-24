@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Services\DatosPaciente;
 use App\Core\Database;
 use App\Demo\ModoDemo;
 use App\Helpers\Bitacora;
@@ -50,6 +51,9 @@ if ($hash === null || !password_verify((string) ($entrada['password'] ?? ''), $h
 $db->beginTransaction();
 
 try {
+    // Antes de anonimizar: usa el correo actual para borrar los enlaces pendientes.
+    (new DatosPaciente($db))->borrar($idPaciente);
+
     if (!$pacientes->anonimizar($idPaciente)) {
         $db->rollBack();
         Api::error('Cuenta no encontrada', 404);
