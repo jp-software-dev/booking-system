@@ -242,18 +242,32 @@ final class Cita
     {
         [$where, $params] = $filtro->aSql();
 
-        $sql = 'SELECT c.id_cita, c.fecha_cita, c.hora_inicio, c.motivo_consulta, c.estado_cita,
-                       p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
-                       d.nombre AS doctor_nombre, d.apellido_paterno AS doctor_apellido,
-                       co.nombre AS consultorio_nombre
-                ' . self::FROM_PANEL . ' ' . $where . '
-                ORDER BY c.fecha_cita DESC, c.hora_inicio DESC';
+        $columnas = 'SELECT c.id_cita, c.fecha_cita, c.hora_inicio, c.motivo_consulta, c.estado_cita,
+                            p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
+                            d.nombre AS doctor_nombre, d.apellido_paterno AS doctor_apellido,
+                            co.nombre AS consultorio_nombre ';
+        $orden = ' ORDER BY c.fecha_cita DESC, c.hora_inicio DESC, c.id_cita DESC';
 
         if ($paginacion !== null) {
-            return $paginacion->consultar($this->db, $sql, $params);
+            // Primero se eligen los ids de la página y después se unen sus datos:
+            // si se une todo antes de ordenar, MariaDB recorre la tabla entera.
+            $ids = 'SELECT c.id_cita FROM citas c'
+                . ($filtro->paciente !== '' ? ' JOIN pacientes p ON c.id_paciente = p.id_paciente' : '')
+                . ' ' . $where . $orden;
+
+            return $paginacion->consultar(
+                $this->db,
+                $ids,
+                $params,
+                $columnas . 'FROM (%s) pagina
+                    JOIN citas c ON c.id_cita = pagina.id_cita
+                    JOIN pacientes p ON c.id_paciente = p.id_paciente
+                    JOIN doctores d ON c.id_doctor = d.id_doctor
+                    LEFT JOIN consultorios co ON c.id_consultorio = co.id_consultorio' . $orden
+            );
         }
 
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare($columnas . self::FROM_PANEL . ' ' . $where . $orden);
         $stmt->execute($params);
 
         return $stmt->fetchAll();

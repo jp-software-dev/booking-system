@@ -54,11 +54,14 @@ final class Paginacion
      * @param PDO          $db       Conexión.
      * @param string       $sql      Consulta SELECT sin LIMIT ni OFFSET.
      * @param list<mixed>  $params   Parámetros posicionales de la consulta.
+     * @param string       $exterior Consulta que envuelve a la paginada, con %s donde
+     *                               va esta. Vacío para ejecutar solo la paginada.
      * @return list<array<string, mixed>>
      */
-    public function consultar(PDO $db, string $sql, array $params = []): array
+    public function consultar(PDO $db, string $sql, array $params = [], string $exterior = ''): array
     {
-        $stmt = $db->prepare($sql . ' LIMIT ? OFFSET ?');
+        $sql .= ' LIMIT ? OFFSET ?';
+        $stmt = $db->prepare($exterior === '' ? $sql : sprintf($exterior, $sql));
 
         $indice = 1;
         foreach ($params as $valor) {
