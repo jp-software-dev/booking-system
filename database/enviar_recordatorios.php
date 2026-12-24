@@ -21,6 +21,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Services\Retencion;
 use App\Services\NotificadorPush;
 use App\Services\RecordatoriosCitas;
 
@@ -39,3 +40,5 @@ printf(
 $citas = (new RecordatoriosCitas())->enviarPendientes();
 
 printf("Citas: %d · correos: %d · push: %d\n", $citas['citas'], $citas['correos'], $citas['push']);
+
+printf("Registros antiguos borrados: %d\n", (new Retencion())->depurar());
