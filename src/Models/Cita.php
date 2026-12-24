@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Helpers\Cifrado;
 use App\Core\Database;
 use App\Helpers\FiltroCitas;
 use App\Helpers\Paginacion;
@@ -84,7 +85,7 @@ final class Cita
             $this->db,
             "INSERT INTO citas (id_paciente, id_doctor, id_consultorio, fecha_cita, hora_inicio, motivo_consulta, estado_cita)
              VALUES (?, ?, ?, ?, ?, ?, 'Pendiente')",
-            [$idPaciente, $idDoctor, $idConsultorio, $fecha, $hora, $motivo],
+            [$idPaciente, $idDoctor, $idConsultorio, $fecha, $hora, Cifrado::cifrar($motivo)],
             'id_cita'
         );
     }
@@ -125,7 +126,9 @@ final class Cita
         $stmt = $this->db->prepare($sql . ' FOR UPDATE');
         $stmt->execute($params);
 
-        return $stmt->fetch() ?: null;
+        $fila = $stmt->fetch();
+
+        return $fila ? Cifrado::descifrarCampos($fila, 'motivo_consulta') : null;
     }
 
     /**
@@ -146,7 +149,7 @@ final class Cita
             $sql .= ", estado_cita = 'Pendiente'";
         }
 
-        $this->db->prepare($sql . ' WHERE id_cita = ?')->execute([$fecha, $hora, $motivo, $idCita]);
+        $this->db->prepare($sql . ' WHERE id_cita = ?')->execute([$fecha, $hora, Cifrado::cifrar($motivo), $idCita]);
     }
 
     /**
@@ -250,13 +253,13 @@ final class Cita
                 ORDER BY c.fecha_cita DESC, c.hora_inicio DESC';
 
         if ($paginacion !== null) {
-            return $paginacion->consultar($this->db, $sql, $params);
+            return Cifrado::descifrarCampos($paginacion->consultar($this->db, $sql, $params), 'motivo_consulta');
         }
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
     }
 
     /**
@@ -307,7 +310,7 @@ final class Cita
         $stmt = $this->db->prepare($sql . ' ORDER BY c.fecha_cita DESC, c.hora_inicio DESC');
         $stmt->execute([$idPaciente]);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
     }
 
     /**
@@ -425,7 +428,9 @@ final class Cita
         );
         $stmt->execute([$idCita]);
 
-        return $stmt->fetch() ?: null;
+        $fila = $stmt->fetch();
+
+        return $fila ? Cifrado::descifrarCampos($fila, 'motivo_consulta') : null;
     }
 
     /**
@@ -452,7 +457,7 @@ final class Cita
         );
         $stmt->execute([$idDoctor, $desde, $hasta]);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'motivo_consulta');
     }
 
     /**

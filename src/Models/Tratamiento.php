@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Helpers\Cifrado;
 use App\Core\Database;
 use DateInterval;
 use DateTimeImmutable;
@@ -168,7 +169,7 @@ final class Tratamiento
                     $datos['duracion_dias'],
                     $datos['fecha_inicio']->format('Y-m-d H:i:s'),
                     $fin->format('Y-m-d H:i:s'),
-                    $datos['notas'],
+                    Cifrado::cifrar($datos['notas']),
                     self::ACTIVO,
                     date('Y-m-d H:i:s'),
                 ],
@@ -226,7 +227,7 @@ final class Tratamiento
         );
         $stmt->execute([$idPaciente]);
 
-        return array_map(self::normalizarAvance(...), $stmt->fetchAll());
+        return array_map(self::normalizarAvance(...), Cifrado::descifrarCampos($stmt->fetchAll(), 'notas'));
     }
 
     /**
@@ -251,7 +252,7 @@ final class Tratamiento
         );
         $stmt->execute([$idReceta]);
 
-        return array_map(self::normalizarAvance(...), $stmt->fetchAll());
+        return array_map(self::normalizarAvance(...), Cifrado::descifrarCampos($stmt->fetchAll(), 'notas'));
     }
 
     /**
@@ -265,7 +266,7 @@ final class Tratamiento
         $stmt->execute([$idTratamiento, $idPaciente]);
         $fila = $stmt->fetch();
 
-        return $fila ?: null;
+        return $fila ? Cifrado::descifrarCampos($fila, 'notas') : null;
     }
 
     /**

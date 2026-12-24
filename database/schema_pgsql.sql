@@ -152,7 +152,7 @@ CREATE TABLE recetas (
     id_paciente   INTEGER NOT NULL REFERENCES pacientes (id_paciente) ON DELETE CASCADE,
     id_doctor     INTEGER NOT NULL REFERENCES doctores (id_doctor) ON DELETE CASCADE,
     id_cita       INTEGER REFERENCES citas (id_cita) ON DELETE SET NULL,
-    diagnostico   VARCHAR(255) NOT NULL,
+    diagnostico   TEXT NOT NULL,
     indicaciones  TEXT,
     fecha_emision TIMESTAMP NOT NULL
 );
@@ -170,7 +170,7 @@ CREATE TABLE tratamientos (
     duracion_dias    SMALLINT NOT NULL,
     fecha_inicio     TIMESTAMP NOT NULL,
     fecha_fin        TIMESTAMP NOT NULL,
-    notas            VARCHAR(255),
+    notas            TEXT,
     estado           VARCHAR(10) NOT NULL DEFAULT 'Activo' CHECK (estado IN ('Activo', 'Pausado', 'Cancelado')),
     creado_en        TIMESTAMP NOT NULL
 );

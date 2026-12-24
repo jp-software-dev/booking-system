@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Helpers\Cifrado;
 use App\Core\Database;
 use App\Http\Sesion;
 use PDO;
@@ -36,7 +37,7 @@ final class Receta
             $this->db,
             'INSERT INTO recetas (id_paciente, id_doctor, id_cita, diagnostico, indicaciones, fecha_emision)
              VALUES (?, ?, ?, ?, ?, ?)',
-            [$idPaciente, $idDoctor, $idCita, $diagnostico, $indicaciones, date('Y-m-d H:i:s')],
+            [$idPaciente, $idDoctor, $idCita, Cifrado::cifrar($diagnostico), Cifrado::cifrar($indicaciones), date('Y-m-d H:i:s')],
             'id_receta'
         );
     }
@@ -79,7 +80,7 @@ final class Receta
         );
         $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'diagnostico');
     }
 
     /**
@@ -101,7 +102,7 @@ final class Receta
         );
         $stmt->execute([$idPaciente]);
 
-        return $stmt->fetchAll();
+        return Cifrado::descifrarCampos($stmt->fetchAll(), 'diagnostico');
     }
 
     /**
@@ -131,6 +132,7 @@ final class Receta
             return null;
         }
 
+        $receta = Cifrado::descifrarCampos($receta, 'diagnostico', 'indicaciones');
         $receta['medicamentos'] = (new Tratamiento($this->db))->listarPorReceta($idReceta);
 
         return $receta;
