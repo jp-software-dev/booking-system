@@ -15,6 +15,7 @@
 <footer class="ma-footer py-4 mt-auto">
     <div class="<?= e($anchoContenedor ?? 'container') ?> text-center">
         &copy; <?= date('Y') ?> <strong class="text-dark-blue"><?= e(APP_NAME) ?></strong>. Todos los derechos reservados.
+        · <a href="privacidad.php">Aviso de privacidad</a>
     </div>
 </footer>
 
