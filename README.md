@@ -149,6 +149,8 @@ Para ejecutarla en local contra una base **desechable** con datos demo (crea y b
 python tests/prueba_integracion.py --base http://localhost/<carpeta-del-proyecto> --log <ruta-del-log-de-php>
 ```
 
+La CI también ejecuta análisis estático (PHPStan), pruebas unitarias (`php tests/prueba_unidades.php`), búsqueda de secretos (gitleaks) y Lighthouse móvil, que solo avisa. Dependabot propone las actualizaciones cada mes.
+
 ## 🌿 Ramas
 
 | Rama | Uso |
