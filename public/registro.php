@@ -234,6 +234,10 @@ document.getElementById('registroForm').addEventListener('submit', async (evento
     const restaurar = bloquearBoton(document.getElementById('btnRegistro'), 'Procesando...');
     const respuesta = await apiClient.postFormulario('auth_registro.php', new FormData(evento.target));
 
+    if (respuesta?.status === 'success' && respuesta.pendiente) {
+        mostrarAlerta('registroAlert', 'success', respuesta.message);
+        return;
+    }
     if (respuesta?.status === 'success') {
         window.location.href = respuesta.redirect;
         return;

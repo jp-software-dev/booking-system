@@ -22,6 +22,8 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Models\DosPasos;
+use App\Models\VerificacionCorreo;
+use App\Services\EmailService;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -134,6 +136,16 @@ if ($usuario['tabla'] === 'usuarios' && DosPasos::disponible()) {
                 ['requiere_codigo' => true]
             );
         }
+    }
+}
+
+if ($usuario['tabla'] === 'pacientes' && VerificacionCorreo::exigida()) {
+    $verificacion = new VerificacionCorreo($db);
+    if ($verificacion->pendiente($usuario['id'])) {
+        if (RateLimiter::consumir('verificar_' . $usuario['id'], 3, 3600)) {
+            EmailService::enviarVerificacionCorreo($identificador, BASE_URL . 'public/verificar_correo.php?token=' . $verificacion->crear($usuario['id']));
+        }
+        Api::error('Confirma tu correo para entrar: revisa el enlace que te enviamos.', 403);
     }
 }
 

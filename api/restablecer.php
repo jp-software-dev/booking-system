@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Models\VerificacionCorreo;
 use App\Helpers\PoliticaContrasena;
 use App\Core\Database;
 use App\Helpers\Bitacora;
@@ -54,6 +55,9 @@ try {
 
     $pacientes->actualizarHash($idPaciente, password_hash($password, PASSWORD_DEFAULT));
     $tokens->invalidarRestablecimientos($email);
+    if (VerificacionCorreo::exigida()) {
+        (new VerificacionCorreo($db))->eliminar($idPaciente);
+    }
 
     $db->commit();
 } catch (Throwable $e) {
