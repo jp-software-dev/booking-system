@@ -53,7 +53,11 @@ require __DIR__ . '/../src/views/layout/header.php';
         <?php endif; ?>
         <ul class="list-unstyled mb-0">
             <?php foreach ($citasActivas as $cita): ?>
-                <?php $modificable = in_array($cita['estado_cita'], Cita::ESTADOS_MODIFICABLES, true); ?>
+                <?php
+                // Una cita que ya pasó no se puede reprogramar ni cancelar.
+                $modificable = in_array($cita['estado_cita'], Cita::ESTADOS_MODIFICABLES, true)
+                    && !Horario::yaPaso((string) $cita['fecha_cita'], substr((string) $cita['hora_inicio'], 0, 5));
+                ?>
                 <li class="d-flex flex-wrap align-items-center gap-3 py-3 border-bottom">
                     <span class="ma-fecha"><b><?= e(date('j', strtotime((string) $cita['fecha_cita']))) ?></b><small><?= e(mes_corto((string) $cita['fecha_cita'])) ?></small></span>
                     <div class="flex-grow-1 min-w-0">
@@ -162,7 +166,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === CONFIGURACIÓN DE LAS ACCIONES QUE PIDEN CONFIRMACIÓN ===
 const accionesConfirmables = {
     cancelar: {
