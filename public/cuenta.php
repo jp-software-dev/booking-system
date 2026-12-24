@@ -225,7 +225,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === DATOS PERSONALES ===
 const campoEmail = document.getElementById('perfil_email');
 

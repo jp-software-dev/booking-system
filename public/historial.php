@@ -162,7 +162,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === CONFIGURACIÓN DE LAS ACCIONES QUE PIDEN CONFIRMACIÓN ===
 const accionesConfirmables = {
     cancelar: {

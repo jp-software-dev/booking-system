@@ -60,7 +60,7 @@ require __DIR__ . '/../src/views/layout/header.php';
 </div>
 
 <?php if ($tokenValido): ?>
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 document.getElementById('formRestablecer').addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
