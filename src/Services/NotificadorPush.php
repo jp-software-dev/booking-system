@@ -137,7 +137,7 @@ final class NotificadorPush
 
     /**
      * Avisa de las tomas que llegaron a su hora. Las tomas de un paciente a la
-     * misma hora se agrupan en un solo aviso. Cada toma se marca como avisada
+     * misma hora se agrupan en un solo aviso. Cada toma se aparta antes de enviar,
      * aunque el paciente no tenga navegadores suscritos, para no repetirla.
      *
      * @return array{tomas: int, avisos: int, enviados: int, fallidos: int, vencidas: int}
@@ -145,7 +145,10 @@ final class NotificadorPush
     public function enviarPendientes(): array
     {
         $tratamientos = new Tratamiento();
-        $pendientes = $tratamientos->pendientesDeAviso(self::VENTANA_MINUTOS);
+        $pendientes = array_filter(
+            $tratamientos->pendientesDeAviso(self::VENTANA_MINUTOS),
+            static fn (array $toma): bool => $tratamientos->reservarAviso((int) $toma['id_toma'])
+        );
         $resumen = ['tomas' => count($pendientes), 'avisos' => 0, 'enviados' => 0, 'fallidos' => 0, 'vencidas' => 0];
 
         // Agrupa por paciente y hora exacta.
@@ -175,9 +178,6 @@ final class NotificadorPush
 
             EmailService::enviarRecordatorioTomas($tomas);
 
-            foreach ($tomas as $toma) {
-                $tratamientos->marcarNotificada((int) $toma['id_toma']);
-            }
             $resumen['avisos']++;
         }
 
