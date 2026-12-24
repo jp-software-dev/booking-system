@@ -148,7 +148,7 @@ require __DIR__ . '/../src/views/layout/header.php';
             <h2 class="fs-6 fw-bold mb-0"><i class="bi bi-download text-primary me-2" aria-hidden="true"></i>Exportar mis datos</h2>
         </div>
         <div class="card-body p-4">
-            <p class="text-secondary mb-3">Descarga una copia de tus datos personales y tu historial completo de citas (derecho de acceso).</p>
+            <p class="text-secondary mb-3">Descarga una copia de tus datos, citas, recetas, tratamientos y actividad (derecho de acceso).</p>
             <div class="d-flex gap-2 flex-wrap">
                 <a href="../api/exportar_datos_paciente.php" class="btn btn-outline-primary"><i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>Descargar PDF</a>
             </div>
