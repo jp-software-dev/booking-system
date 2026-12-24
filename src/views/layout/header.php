@@ -134,6 +134,9 @@ $inicial = mb_strtoupper(mb_substr(Sesion::nombre('U'), 0, 1));
                         <i class="bi bi-chevron-down small text-secondary" aria-hidden="true"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end mt-2" style="min-width: 230px;">
+                        <?php if ($rol !== Sesion::ROL_PACIENTE && \App\Models\DosPasos::disponible()): ?>
+                            <li><a class="dropdown-item" href="seguridad.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Seguridad</a></li>
+                        <?php endif; ?>
                         <?php if ($rol === Sesion::ROL_PACIENTE): ?>
                             <li><a class="dropdown-item" href="cuenta.php"><i class="bi bi-person me-2" aria-hidden="true"></i>Mi cuenta</a></li>
                             <li><hr class="dropdown-divider my-1"></li>
