@@ -255,6 +255,9 @@ Píldora del ancho de la columna con el tinte suave del momento y borde teñido;
 ### Toma en lista
 Fila con punto de color del momento, hora tabular en 800, medicamento y dosis en tinta media, y un botón circular de check que se rellena de verde tomada al marcarla.
 
+### Esqueleto de carga
+Solo en las gráficas de métricas y en la agenda (`.ma-cargando`): un brillo gris suave mientras llegan los datos. Es la única animación continua (1,2 s, lineal), excepción a la regla de duración, y se detiene con `prefers-reduced-motion`.
+
 ## Qué hacer y qué evitar
 
 ### Hacer:
