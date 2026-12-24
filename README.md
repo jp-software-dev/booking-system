@@ -143,6 +143,15 @@ El paciente activa los avisos push en «Mi semana» con **Activar avisos** y pue
 * Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
 * El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
 
+## 🔐 Acceso a las cuentas
+
+* **Sesiones:** terminan a las 12 horas (`SESSION_MAX_HOURS`) aunque se usen sin parar.
+* **Contraseñas filtradas:** al crear o cambiar una contraseña se consulta [Have I Been Pwned](https://haveibeenpwned.com/Passwords) enviando solo 5 caracteres de su SHA-1 (`HIBP_CHECK`). Si el servicio no responde, se acepta.
+* **Verificación en dos pasos** (`TWO_FACTOR=true`): administradores y médicos la activan en «Seguridad», con cualquier aplicación TOTP y 8 códigos de respaldo.
+* **Confirmación de correo** (`EMAIL_VERIFICATION=true`): las cuentas nuevas entran después de abrir el enlace. Necesita que el correo funcione.
+
+Las dos últimas están apagadas por defecto, no se usan en la demo y requieren antes `database/migration_autenticacion.sql` (o `_pgsql`). Si alguien pierde el teléfono y los códigos, un administrador de la base borra su fila de `dos_pasos`.
+
 ## ✅ Pruebas automáticas
 
 [`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel. Para correrla en tu equipo, la app necesita `TRUST_PROXY=true`, porque los límites se prueban simulando varias IP. [`tests/prueba_reglas.php`](tests/prueba_reglas.php) comprueba contra la base las reglas de citas que no se pueden provocar desde las páginas, incluidas las reservas simultáneas.

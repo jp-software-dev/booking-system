@@ -19,6 +19,9 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Models\VerificacionCorreo;
+use App\Services\EmailService;
+use App\Helpers\PoliticaContrasena;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -101,6 +104,10 @@ if (strlen($password) < 8 || strlen($password) > 200) {
     Api::error('La contraseña debe tener entre 8 y 200 caracteres');
 }
 
+if (PoliticaContrasena::filtrada($password)) {
+    Api::error(PoliticaContrasena::MENSAJE_FILTRADA);
+}
+
 // === FECHA DE NACIMIENTO Y MAYORÍA DE EDAD ===
 if (!ValidationHelper::validateDate($fechaNacimiento)) {
     Api::error('Fecha de nacimiento inválida');
@@ -147,6 +154,14 @@ try {
         Api::error(MENSAJE_SIN_REGISTRO);
     }
     throw $e;
+}
+
+// Con la verificación activa no se abre sesión hasta confirmar el correo.
+if (VerificacionCorreo::exigida()) {
+    $token = (new VerificacionCorreo())->crear($idPaciente);
+    EmailService::enviarVerificacionCorreo($email, BASE_URL . 'public/verificar_correo.php?token=' . $token);
+    Bitacora::registrarComo($idPaciente, Sesion::ROL_PACIENTE, 'registro_paciente', 'paciente', $idPaciente);
+    Api::exito('Te enviamos un enlace para confirmar tu correo.', ['pendiente' => true]);
 }
 
 Sesion::autenticar($idPaciente, $nombre, Sesion::ROL_PACIENTE);

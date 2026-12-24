@@ -22,6 +22,9 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Models\DosPasos;
+use App\Models\VerificacionCorreo;
+use App\Services\EmailService;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -125,6 +128,36 @@ if ($passwordCorrecta && $rolSinAcceso) {
 
 if (!$passwordCorrecta || $usuario === null) {
     Api::error(MENSAJE_CREDENCIALES, 401);
+}
+
+// === SEGUNDO PASO Y CORREO SIN CONFIRMAR ===
+// Se revisan después de la contraseña: nada de esto se revela sin ella.
+if ($usuario['tabla'] === 'usuarios' && DosPasos::disponible()) {
+    $dosPasos = new DosPasos($db);
+    if ($dosPasos->activo($usuario['id'])) {
+        $codigo = trim((string) ($entrada['codigo'] ?? ''));
+        // Además del límite por IP, uno por cuenta: el código tiene solo 6 dígitos.
+        if ($codigo !== '' && !RateLimiter::consumir('codigo_' . $usuario['id'], 10, 900)) {
+            Api::error('Demasiados intentos. Espera unos minutos.', 429);
+        }
+        if ($codigo === '' || !$dosPasos->verificar($usuario['id'], $codigo)) {
+            Api::error(
+                $codigo === '' ? 'Escribe el código de tu aplicación de autenticación' : 'El código no es válido',
+                401,
+                ['requiere_codigo' => true]
+            );
+        }
+    }
+}
+
+if ($usuario['tabla'] === 'pacientes' && VerificacionCorreo::exigida()) {
+    $verificacion = new VerificacionCorreo($db);
+    if ($verificacion->pendiente($usuario['id'])) {
+        if (RateLimiter::consumir('verificar_' . $usuario['id'], 3, 3600)) {
+            EmailService::enviarVerificacionCorreo($identificador, BASE_URL . 'public/verificar_correo.php?token=' . $verificacion->crear($usuario['id']));
+        }
+        Api::error('Confirma tu correo para entrar: revisa el enlace que te enviamos.', 403);
+    }
 }
 
 // === INICIO DE SESIÓN ===

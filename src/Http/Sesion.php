@@ -78,6 +78,7 @@ final class Sesion
         $_SESSION['user_name'] = $nombre;
         $_SESSION['role']      = $rol;
         $_SESSION['huella']    = self::huellaCredencial($idUsuario, $rol);
+        $_SESSION['inicio']    = time();
 
         if ($idDoctor !== null) {
             $_SESSION['doctor_id'] = $idDoctor;
@@ -98,8 +99,12 @@ final class Sesion
             return;
         }
 
+        // Aunque se use sin parar, una sesión no dura más que SESSION_MAX_HOURS.
+        $maximo = max(1, (int) Env::get('SESSION_MAX_HOURS', '12')) * 3600;
+        $vigente = time() - (int) ($_SESSION['inicio'] ??= time()) < $maximo;
+
         $actual = self::huellaCredencial((int) self::usuarioId(), (string) self::rol());
-        if ($actual !== '' && hash_equals($actual, (string) ($_SESSION['huella'] ?? ''))) {
+        if ($vigente && $actual !== '' && hash_equals($actual, (string) ($_SESSION['huella'] ?? ''))) {
             return;
         }
 

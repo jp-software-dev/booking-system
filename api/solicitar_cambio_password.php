@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Helpers\PoliticaContrasena;
 use App\Demo\ModoDemo;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -50,6 +51,10 @@ if ($nueva !== $confirmacion) {
 
 if (strlen($nueva) < 8 || strlen($nueva) > 200 || strlen($actual) > 200) {
     Api::error('La contraseña debe tener entre 8 y 200 caracteres');
+}
+
+if (PoliticaContrasena::filtrada($nueva)) {
+    Api::error(PoliticaContrasena::MENSAJE_FILTRADA);
 }
 
 // Límite de intentos para que no se pueda adivinar la contraseña actual con la sesión abierta.

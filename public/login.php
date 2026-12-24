@@ -69,6 +69,12 @@ require __DIR__ . '/../src/views/layout/header.php';
                             </div>
                         </div>
 
+                        <div class="mb-4 d-none" id="grupoCodigo">
+                            <label for="codigoInput" class="form-label">Código de verificación</label>
+                            <input type="text" id="codigoInput" name="codigo" class="form-control form-control-lg" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
+                            <div class="form-text">El de tu aplicación de autenticación, o un código de respaldo.</div>
+                        </div>
+
                         <button type="submit" id="btnIngresar" class="btn btn-primary btn-lg w-100 mb-3">Entrar</button>
                         <p class="text-center small text-secondary mb-0">¿No tienes cuenta? <a href="registro.php" class="fw-bold text-decoration-none">Regístrate</a></p>
                     </form>
@@ -138,6 +144,11 @@ document.getElementById('formLogin').addEventListener('submit', async (evento) =
 
     mostrarAlerta('loginAlert', 'danger', mensajeDeError(respuesta));
     restaurar();
+
+    if (respuesta?.requiere_codigo) {
+        document.getElementById('grupoCodigo').classList.remove('d-none');
+        document.getElementById('codigoInput').focus();
+    }
 });
 </script>
 

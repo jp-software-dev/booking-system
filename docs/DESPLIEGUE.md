@@ -247,6 +247,10 @@ muestra enmascarados el correo y el teléfono de los pacientes (excepto los del
 paciente de prueba) y no permite buscarlos por correo. Los nombres y los motivos
 de consulta sí se ven: la demo debe usarse solo con datos ficticios.
 
+En una instalación real (sin `DEMO_MODE`) puedes activar `TWO_FACTOR` y
+`EMAIL_VERIFICATION` después de ejecutar
+`database/migration_autenticacion_pgsql.sql` con `SET search_path TO mediagenda;`.
+
 ## 8. Límites de los planes gratuitos
 
 - **Vercel Hobby:** solo para uso personal y no comercial (una demo de portafolio
