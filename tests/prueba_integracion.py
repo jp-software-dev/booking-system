@@ -488,6 +488,27 @@ check("quitar acceso de un médico", r.get("status") == "success", r)
 codigo, r = Cliente().api("gestionar_acceso_doctor.php", {"id_doctor": id_doc, "accion": "quitar"}, csrf=False)
 check("gestionar accesos sin sesión -> rechazado", codigo in (401, 403), (codigo, r))
 
+# Un médico dado de baja pierde la sesión que ya tenía abierta.
+codigo, html = a.pagina("/public/admin_equipo.php")
+especialidad = re.search(r'name="id_especialidad".*?<option value="(\d+)"', html, re.S)
+apellido = f"Baja{int(time.time())}"
+a.api("add_personal.php", {"tipo": "doctor", "nombre": "Medico", "apellido_paterno": apellido,
+                          "id_especialidad": especialidad.group(1) if especialidad else 1, "id_consultorio": ""})
+codigo, html = a.pagina("/public/admin_equipo.php")
+alta = re.search(r'data-acceso-doctor\s+data-id="(\d+)" data-nombre="Medico ' + apellido + '"', html)
+id_baja = alta.group(1) if alta else None
+usuario_baja = f"ci.baja{int(time.time())}"
+a.api("gestionar_acceso_doctor.php", {"id_doctor": id_baja, "accion": "crear", "usuario": usuario_baja, "password": "ClaveDoctor1"})
+de_baja = Cliente()
+de_baja.pagina("/public/login.php")
+codigo, r = de_baja.api("auth.php", {"usuario": usuario_baja, "password": "ClaveDoctor1"})
+codigo, _ = de_baja.api("get_citas.php", metodo="GET")
+check("el médico tiene sesión antes de la baja", codigo == 200, codigo)
+codigo, r = a.api("delete_personal.php", {"id": id_baja, "tipo": "doctor"})
+check("admin da de baja al médico", r.get("status") == "success", r)
+codigo, _ = de_baja.api("get_citas.php", metodo="GET")
+check("la sesión del médico dado de baja se cierra -> 401", codigo == 401, codigo)
+
 codigo, cuerpo = a.pedir("/api/exportar_bitacora.php?formato=csv")
 check("bitácora en CSV", codigo == 200 and cuerpo.startswith(b"\xef\xbb\xbfID,Fecha"), cuerpo[:40])
 codigo, cuerpo = a.pedir("/api/exportar_bitacora.php?formato=pdf&accion=emitir_receta")
