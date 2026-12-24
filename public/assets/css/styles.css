@@ -554,3 +554,20 @@ body.con-tabbar .ma-avisos { bottom: calc(76px + env(safe-area-inset-bottom)); }
     .compartimento.tomada .tapa { transform: none; opacity: 0.35; }
     .portada-tapa-viva .tapa { animation: none; }
 }
+
+/* Esqueleto mientras llegan los datos del panel de métricas y de la agenda. */
+.ma-cargando .ma-grafica,
+.agenda-grid.ma-cargando {
+    background: linear-gradient(100deg, #eef2f7 40%, #f8fafc 50%, #eef2f7 60%) 0 0 / 200% 100%;
+    border-radius: 12px;
+    animation: ma-brillo 1.2s linear infinite;
+}
+
+.ma-cargando .ma-grafica canvas { visibility: hidden; }
+
+@keyframes ma-brillo { to { background-position-x: -200%; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .ma-cargando .ma-grafica,
+    .agenda-grid.ma-cargando { animation: none; }
+}

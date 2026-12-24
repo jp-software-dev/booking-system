@@ -82,7 +82,7 @@ require __DIR__ . '/../src/views/layout/header.php';
 
                 <div class="overflow-auto w-100">
                     <!-- Los horarios y días hábiles salen de App\Helpers\Horario (fuente única de verdad). -->
-                    <div id="agenda-grid-container" class="agenda-grid" style="min-height: 400px;"
+                    <div id="agenda-grid-container" class="agenda-grid ma-cargando" style="min-height: 400px;"
                          data-slots="<?= e(json_encode(Horario::slots())) ?>"
                          data-dias-habiles="<?= e(json_encode(Horario::DIAS_HABILES)) ?>"></div>
                 </div>

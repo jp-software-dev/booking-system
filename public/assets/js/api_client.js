@@ -25,10 +25,11 @@ const apiClient = {
      * Hace una petición GET.
      *
      * @param {string} endpoint Archivo de /api con su query string (ej. 'get_citas.php').
-     * @returns {Promise<object|null>} JSON de la respuesta, o null si falló la conexión.
+     * @param {AbortSignal} [signal] Para cancelar la petición si deja de interesar.
+     * @returns {Promise<object|null>} JSON de la respuesta, o null si falló o se canceló.
      */
-    async get(endpoint) {
-        return apiClient.enviar(endpoint, { method: 'GET' });
+    async get(endpoint, signal) {
+        return apiClient.enviar(endpoint, { method: 'GET', signal });
     },
 
     /**
@@ -73,7 +74,9 @@ const apiClient = {
             const respuesta = await fetch(`${API_URL}${endpoint}`, opciones);
             return await respuesta.json();
         } catch (error) {
-            console.error(`Error al llamar a ${endpoint}:`, error);
+            if (error.name !== 'AbortError') {
+                console.error(`Error al llamar a ${endpoint}:`, error);
+            }
             return null;
         }
     },
@@ -195,3 +198,8 @@ document.addEventListener('change', (evento) => {
         campo.form.requestSubmit();
     }
 });
+
+// Caché de CSS, JS y fuentes (ver public/sw.js). Todas las páginas viven en /public/.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

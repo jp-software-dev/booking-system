@@ -160,6 +160,10 @@ Las dos últimas están apagadas por defecto, no se usan en la demo y requieren 
 * **Cifrado opcional:** con `DATA_ENCRYPTION_KEY` los textos clínicos nuevos se guardan cifrados (libsodium). Los anteriores se siguen leyendo en claro. **Si pierdes la clave, no se recuperan.**
 * **Aviso de privacidad:** `public/privacidad.php`. Es una plantilla: revísala con quien sea responsable de los datos antes de usarla.
 
+## ⚡ Interfaz
+
+* **Uso:** el Service Worker guarda solo CSS, JS y fuentes con versión, nunca páginas ni datos; cambiar el estado de una cita no recarga el panel.
+
 ## ✅ Pruebas automáticas
 
 [`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel. Para correrla en tu equipo, la app necesita `TRUST_PROXY=true`, porque los límites se prueban simulando varias IP. [`tests/prueba_reglas.php`](tests/prueba_reglas.php) comprueba contra la base las reglas de citas que no se pueden provocar desde las páginas, incluidas las reservas simultáneas.
