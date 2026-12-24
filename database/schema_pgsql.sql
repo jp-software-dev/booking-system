@@ -209,6 +209,7 @@ CREATE TABLE suscripciones_push (
 );
 CREATE INDEX idx_suscripciones_paciente ON suscripciones_push (id_paciente);
 
+CREATE TABLE dos_pasos (
     id_usuario  INTEGER PRIMARY KEY REFERENCES usuarios (id_usuario) ON DELETE CASCADE,
     secreto     VARCHAR(64) NOT NULL,
     ultimo_paso BIGINT NOT NULL DEFAULT 0,
