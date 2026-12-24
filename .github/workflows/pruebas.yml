@@ -74,7 +74,8 @@ jobs:
       SESSION_DRIVER: ${{ matrix.sesiones }}
       MAIL_DRIVER: log
       DEMO_MODE: "true"
-      TRUST_PROXY: "false"
+      # Las pruebas simulan varias IP con X-Real-IP, como hace el proxy de Vercel.
+      TRUST_PROXY: "true"
 
     steps:
       - uses: actions/checkout@v4

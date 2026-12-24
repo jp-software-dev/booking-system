@@ -13,6 +13,9 @@ Uso:
     python tests/prueba_integracion.py --base http://127.0.0.1:8000 --log /ruta/php.log
 
     --base  URL donde corre la aplicación (sin "/" final).
+    La app debe correr con TRUST_PROXY=true: los límites de intentos se prueban
+    simulando varias IP con la cabecera X-Real-IP.
+
     --log   Log de PHP donde MAIL_DRIVER=log escribe los correos. Sin él se omite
             la parte de recuperación de contraseña que necesita leer el correo.
 
@@ -219,6 +222,38 @@ codigo, cuerpo = p.pedir("/api/exportar_datos_paciente.php?formato=json")
 check("el formato JSON ya no existe: se entrega el PDF", codigo == 200 and cuerpo[:4] == b"%PDF" and b"historial_citas" not in cuerpo, cuerpo[:20])
 codigo, r = p.api("update_status.php", {"id_cita": 1, "estado": "Confirmada"})
 check("paciente no puede usar endpoint de admin -> 403", codigo == 403, (codigo, r))
+
+# === LÍMITE DE INTENTOS DE LOGIN ===
+def intentar(cliente, ip, usuario, clave):
+    """Intenta entrar como si la petición viniera de la IP indicada."""
+    codigo, _ = cliente.pedir("/api/auth.php", {"usuario": usuario, "password": clave},
+                              cabeceras={"X-CSRF-Token": cliente.csrf, "X-Real-IP": ip})
+    return codigo
+
+
+def cliente_login():
+    cliente = Cliente()
+    cliente.pagina("/public/login.php")
+    return cliente
+
+
+# Un acierto con otra cuenta no borra los fallos de la IP.
+atacante, propio = cliente_login(), cliente_login()
+fallos = [intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta") for _ in range(4)]
+acierto = intentar(propio, "203.0.113.10", "paciente@example.com", PASSWORD_DEMO)
+quinto = intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta")
+sexto = intentar(atacante, "203.0.113.10", "demo.doctor", "incorrecta")
+check("un login correcto no reinicia los fallos de la IP",
+      fallos == [401] * 4 and acierto == 200 and quinto == 401 and sexto == 429, (fallos, acierto, quinto, sexto))
+
+# Los aciertos no gastan intentos.
+aciertos = [intentar(cliente_login(), "203.0.113.11", "paciente@example.com", PASSWORD_DEMO) for _ in range(7)]
+check("los logins correctos no consumen el límite de la IP", aciertos == [200] * 7, aciertos)
+
+# Intentos repartidos entre varias IP contra la misma cuenta.
+objetivo = f"ci.objetivo{int(time.time())}"
+repartidos = [intentar(atacante, f"203.0.113.{20 + i}", objetivo, "incorrecta") for i in range(11)]
+check("11 fallos contra una cuenta desde IP distintas -> 429", repartidos == [401] * 10 + [429], repartidos)
 
 # === RECUPERACIÓN DE CONTRASEÑA (necesita el log de PHP) ===
 rec = Cliente()
