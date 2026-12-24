@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Helpers\CsrfHelper;
+use App\Helpers\RateLimiter;
 
 /**
  * UTILIDADES PARA LOS ENDPOINTS JSON DE /api
@@ -18,6 +19,9 @@ use App\Helpers\CsrfHelper;
  */
 final class Api
 {
+    /** Tamaño máximo del cuerpo JSON (64 KB). Las peticiones normales pesan menos de 5 KB. */
+    private const MAX_JSON = 65536;
+
     /**
      * Prepara la respuesta como JSON y valida el método HTTP de la petición.
      *
@@ -59,22 +63,75 @@ final class Api
     }
 
     /**
+     * Limita cuántas veces un usuario puede repetir una acción desde una IP.
+     *
+     * Responde 429 con Retry-After cuando se supera. La clave combina usuario e
+     * IP para que los visitantes de las cuentas compartidas de la demo no se
+     * bloqueen entre sí.
+     *
+     * @param string $accion    Nombre corto de la acción (ej. 'cita', 'pdf').
+     * @param int    $idUsuario Usuario autenticado.
+     * @param int    $maximo    Veces permitidas dentro de la ventana.
+     * @param int    $ventana   Duración de la ventana en segundos.
+     */
+    public static function limitar(string $accion, int $idUsuario, int $maximo, int $ventana): void
+    {
+        $clave = RateLimiter::claveParaIp($accion . '_' . Sesion::rol() . $idUsuario);
+
+        if (!RateLimiter::consumir($clave, $maximo, $ventana, $maximo)) {
+            header('Retry-After: ' . RateLimiter::segundosRestantes($clave, $ventana));
+            self::error('Hiciste demasiadas solicitudes seguidas. Espera un momento.', 429);
+        }
+    }
+
+    /**
      * Lee y decodifica el cuerpo JSON de la petición.
      *
-     * Responde 400 si el cuerpo está vacío o no es un objeto JSON válido.
+     * Responde 413 si el cuerpo es demasiado grande y 400 si está vacío, no es
+     * un objeto JSON o trae una lista donde se espera un valor simple.
      *
+     * @param string ...$anidados Campos que sí pueden ser una lista u objeto. Sus
+     *                            elementos solo pueden llevar un nivel de valores simples.
      * @return array<string, mixed>
      */
-    public static function leerJson(): array
+    public static function leerJson(string ...$anidados): array
     {
-        $cuerpo = file_get_contents('php://input');
-        $datos = json_decode($cuerpo === false ? '' : $cuerpo, true);
+        // Se lee un byte de más para detectar el exceso sin cargar todo el cuerpo.
+        $cuerpo = (string) file_get_contents('php://input', false, null, 0, self::MAX_JSON + 1);
+
+        if (strlen($cuerpo) > self::MAX_JSON) {
+            self::error('La solicitud es demasiado grande', 413);
+        }
+
+        $datos = json_decode($cuerpo, true);
 
         if (!is_array($datos)) {
             self::error('Datos inválidos', 400);
         }
 
+        foreach ($datos as $campo => $valor) {
+            if (is_array($valor) && (!in_array($campo, $anidados, true) || !self::soloValoresSimples($valor))) {
+                self::error('Datos inválidos', 400);
+            }
+        }
+
         return $datos;
+    }
+
+    /**
+     * Indica si cada elemento es un valor simple o una lista de valores simples.
+     *
+     * @param array<mixed> $lista
+     */
+    private static function soloValoresSimples(array $lista): bool
+    {
+        foreach ($lista as $elemento) {
+            if (is_array($elemento) && array_filter($elemento, 'is_array') !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

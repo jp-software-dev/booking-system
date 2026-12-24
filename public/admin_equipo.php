@@ -370,7 +370,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 /** Obtiene (o crea) la instancia de un modal. Bootstrap se carga al final de la página. */
 const modal = (id) => bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
 

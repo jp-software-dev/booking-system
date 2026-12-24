@@ -17,6 +17,7 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Helpers\Bitacora;
+use App\Http\Api;
 use App\Http\Sesion;
 use App\Models\Auditoria;
 use App\Services\PdfService;
@@ -29,6 +30,9 @@ if (!Sesion::esAdmin()) {
     http_response_code(403);
     exit('Acceso denegado.');
 }
+
+// Generar el documento es costoso.
+Api::limitar('pdf', (int) Sesion::usuarioId(), 10, 300);
 
 $formato = ($_GET['formato'] ?? '') === 'pdf' ? 'pdf' : 'csv';
 $filtros = Auditoria::filtrosDesdeConsulta($_GET);
