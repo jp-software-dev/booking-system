@@ -17,6 +17,9 @@ use PDO;
  */
 final class SuscripcionPush
 {
+    /** Navegadores suscritos por paciente; al pasar de aquí se olvida el más antiguo. */
+    public const MAX_POR_PACIENTE = 5;
+
     private PDO $db;
 
     /**
@@ -50,6 +53,22 @@ final class SuscripcionPush
             'INSERT INTO suscripciones_push (id_paciente, endpoint, endpoint_hash, clave_p256dh, clave_auth, agente, creada_en)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([$idPaciente, $endpoint, $hash, $p256dh, $auth, $agente, date('Y-m-d H:i:s')]);
+
+        $this->recortar($idPaciente);
+    }
+
+    /**
+     * Deja solo las suscripciones más recientes del paciente.
+     */
+    private function recortar(int $idPaciente): void
+    {
+        $stmt = $this->db->prepare('SELECT id_suscripcion FROM suscripciones_push WHERE id_paciente = ? ORDER BY id_suscripcion DESC');
+        $stmt->execute([$idPaciente]);
+        $sobrantes = array_slice($stmt->fetchAll(PDO::FETCH_COLUMN), self::MAX_POR_PACIENTE);
+
+        foreach ($sobrantes as $id) {
+            $this->db->prepare('DELETE FROM suscripciones_push WHERE id_suscripcion = ?')->execute([(int) $id]);
+        }
     }
 
     /**

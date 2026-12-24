@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Helpers\Paginacion;
 use App\Http\Sesion;
 use PDO;
 
@@ -47,7 +48,61 @@ final class Receta
      * @param array{paciente?: string, desde?: string, hasta?: string} $filtros
      * @return list<array<string, mixed>>
      */
-    public function listarPorDoctor(int $idDoctor, array $filtros = []): array
+    public function listarPorDoctor(int $idDoctor, array $filtros = [], ?Paginacion $paginacion = null): array
+    {
+        [$desde, $params] = self::filtroDoctor($idDoctor, $filtros);
+
+        $sql = 'SELECT r.id_receta, r.diagnostico, r.fecha_emision, r.id_cita,
+                       p.id_paciente, p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
+                       (SELECT COUNT(*) FROM tratamientos t WHERE t.id_receta = r.id_receta) AS medicamentos
+                ' . $desde . '
+                ORDER BY r.fecha_emision DESC, r.id_receta DESC';
+
+        if ($paginacion !== null) {
+            return $paginacion->consultar($this->db, $sql, $params);
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Cuenta las recetas de un médico que cumplen los filtros.
+     *
+     * @param array{paciente?: string, desde?: string, hasta?: string} $filtros
+     */
+    public function contarPorDoctor(int $idDoctor, array $filtros = []): int
+    {
+        [$desde, $params] = self::filtroDoctor($idDoctor, $filtros);
+        $stmt = $this->db->prepare('SELECT COUNT(*) ' . $desde);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Suma los medicamentos de todas las recetas que cumplen los filtros.
+     *
+     * @param array{paciente?: string, desde?: string, hasta?: string} $filtros
+     */
+    public function contarMedicamentosPorDoctor(int $idDoctor, array $filtros = []): int
+    {
+        [$desde, $params] = self::filtroDoctor($idDoctor, $filtros);
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM tratamientos t WHERE t.id_receta IN (SELECT r.id_receta ' . $desde . ')');
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Tablas, condiciones y parámetros del historial de recetas de un médico.
+     *
+     * @param array{paciente?: string, desde?: string, hasta?: string} $filtros
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private static function filtroDoctor(int $idDoctor, array $filtros): array
     {
         $condiciones = ['r.id_doctor = ?'];
         $params = [$idDoctor];
@@ -68,18 +123,10 @@ final class Receta
             $params[] = $filtros['hasta'] . ' 23:59:59';
         }
 
-        $stmt = $this->db->prepare(
-            'SELECT r.id_receta, r.diagnostico, r.fecha_emision, r.id_cita,
-                    p.id_paciente, p.nombre AS paciente_nombre, p.apellido_paterno AS paciente_apellido,
-                    (SELECT COUNT(*) FROM tratamientos t WHERE t.id_receta = r.id_receta) AS medicamentos
-             FROM recetas r
-             INNER JOIN pacientes p ON p.id_paciente = r.id_paciente
-             WHERE ' . implode(' AND ', $condiciones) . '
-             ORDER BY r.fecha_emision DESC, r.id_receta DESC'
-        );
-        $stmt->execute($params);
-
-        return $stmt->fetchAll();
+        return [
+            'FROM recetas r INNER JOIN pacientes p ON p.id_paciente = r.id_paciente WHERE ' . implode(' AND ', $condiciones),
+            $params,
+        ];
     }
 
     /**

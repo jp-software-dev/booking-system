@@ -13,7 +13,8 @@
  * Respuesta: { status, message, role, redirect }
  *
  * Seguridad aplicada:
- *   - Honeypot contra bots y límite de intentos por IP con bloqueo progresivo.
+ *   - Honeypot contra bots y bloqueo progresivo por IP (5 fallos) y por cuenta
+ *     (10 fallos desde cualquier IP). Un acierto no borra los fallos de la IP.
  *   - password_verify() se ejecuta siempre (con un hash ficticio si el usuario
  *     no existe) para que el tiempo de respuesta no revele qué cuentas existen.
  *   - Regeneración del id de sesión al autenticar (evita fijación de sesión).
@@ -47,10 +48,12 @@ if (!empty($entrada['sitio_web'])) {
 }
 
 // === LÍMITE DE INTENTOS ===
+const MENSAJE_BLOQUEADO = 'Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentar.';
+
 $claveLimite = RateLimiter::claveParaIp('login');
-// El intento se cuenta antes de verificar la contraseña; si es correcta, se reinicia.
+// El intento se cuenta antes de verificar la contraseña; si es correcta, se devuelve.
 if (!RateLimiter::consumir($claveLimite, 5, 300)) {
-    Api::error('Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentar.', 429);
+    Api::error(MENSAJE_BLOQUEADO, 429);
 }
 
 // === VALIDACIÓN DE ENTRADA ===
@@ -68,6 +71,14 @@ $esUsuario = preg_match('/^[A-Za-z0-9_.\-]{1,50}$/', $identificador) === 1;
 
 if ((!$esCorreo && !$esUsuario) || strlen($password) > 200) {
     Api::error(MENSAJE_CREDENCIALES, 401);
+}
+
+// === LÍMITE POR CUENTA ===
+// Frena los intentos repartidos entre muchas IP. Se aplica exista o no la cuenta,
+// para que el bloqueo no revele cuáles están registradas.
+$claveCuenta = 'login_cuenta_' . sha1(mb_strtolower($identificador));
+if (!RateLimiter::consumir($claveCuenta, 10, 900, 10)) {
+    Api::error(MENSAJE_BLOQUEADO, 429);
 }
 
 // === BÚSQUEDA DEL USUARIO ===
@@ -128,7 +139,8 @@ if (password_needs_rehash($hashAVerificar, PASSWORD_DEFAULT)) {
 }
 
 Sesion::autenticar($usuario['id'], $usuario['nombre'], $usuario['rol'], $usuario['id_doctor']);
-RateLimiter::resetAttempts($claveLimite);
+RateLimiter::devolver($claveLimite);
+RateLimiter::resetAttempts($claveCuenta);
 Bitacora::registrar('login_exitoso', 'sesion', $usuario['id']);
 
 Api::exito('Bienvenido', [

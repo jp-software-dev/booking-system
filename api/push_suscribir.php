@@ -21,7 +21,7 @@ use App\Services\NotificadorPush;
 
 Api::iniciar('POST');
 $idPaciente = Api::exigirSesion(Sesion::ROL_PACIENTE);
-$entrada = Api::leerJson();
+$entrada = Api::leerJson('keys');
 Api::exigirCsrf($entrada);
 
 $endpoint = (string) ($entrada['endpoint'] ?? '');
