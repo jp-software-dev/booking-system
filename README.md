@@ -129,6 +129,10 @@ ADMIN_EMAIL=tu-correo@gmail.com
 
 `ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. El registro no verifica que la dirección sea de quien la escribe, así que la demo publicada solo debe escribir a las direcciones de `MAIL_ALLOWLIST` (separadas por comas). En producción con `DEMO_MODE=true` y la lista vacía no se envía a nadie.
 
+### Cola de correos (opcional)
+
+Con `MAIL_QUEUE=true` las páginas no esperan al servidor SMTP: cada correo se guarda en la tabla `trabajos` y lo envía la misma tarea programada de los recordatorios, con reintentos a 1, 5, 15 y 60 minutos. Los que fallan quedan marcados en la tabla, sin su contenido. Aplica antes `database/migration_cola_trabajos.sql` (o la versión `_pgsql`). **No lo actives sin la tarea programada: no saldría ningún correo.**
+
 ## 🔔 Recordatorios de citas y medicamentos
 
 Las citas pendientes o confirmadas se recuerdan 24 horas antes, y cada toma a su hora, por correo y con aviso push. Los correos respetan la preferencia de notificaciones del paciente. Si tu base ya existía, aplica `database/migration_recordatorios_citas.sql` (o la versión `_pgsql`).

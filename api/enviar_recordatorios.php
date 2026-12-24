@@ -16,7 +16,9 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Core\Env;
+use App\Helpers\Mailer;
 use App\Http\Api;
+use App\Services\ColaTrabajos;
 use App\Services\NotificadorPush;
 use App\Services\RecordatoriosCitas;
 
@@ -39,4 +41,7 @@ if ($citas['citas'] > 0) {
     error_log('Recordatorios de citas: ' . json_encode($citas));
 }
 
-Api::exito('Recordatorios procesados', ['resumen' => $resumen, 'citas' => $citas]);
+// Con MAIL_QUEUE=true, aquí salen los correos en cola (incluidos los de arriba).
+$cola = Mailer::enCola() ? (new ColaTrabajos())->procesar() : null;
+
+Api::exito('Recordatorios procesados', ['resumen' => $resumen, 'citas' => $citas, 'cola' => $cola]);

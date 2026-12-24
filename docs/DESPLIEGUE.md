@@ -216,6 +216,13 @@ En XAMPP no hace falta Supabase: programa
 `php database/enviar_recordatorios.php` cada minuto en el Programador de tareas
 de Windows.
 
+### Cola de correos (opcional)
+
+Con `MAIL_QUEUE=true` en Vercel, los correos salen desde la tarea de cada minuto
+de arriba. Antes, ejecuta `database/migration_cola_trabajos_pgsql.sql` con
+`SET search_path TO mediagenda;`. Para ver los envíos fallidos:
+`SELECT tipo, intentos, error, fallido_en FROM trabajos WHERE fallido_en IS NOT NULL;`
+
 ## 7. Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
