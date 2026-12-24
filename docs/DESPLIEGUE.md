@@ -216,6 +216,21 @@ En XAMPP no hace falta Supabase: programa
 `php database/enviar_recordatorios.php` cada minuto en el Programador de tareas
 de Windows.
 
+### Que los correos no acaben en spam
+
+Con Gmail como remitente (`@gmail.com`) Google ya firma los envíos: no hay nada
+que configurar. Si usas un **dominio propio**, publica estos registros DNS antes
+de enviar:
+
+| Registro | Para qué | Ejemplo |
+|---|---|---|
+| SPF (TXT en el dominio) | Dice qué servidores pueden enviar por el dominio | `v=spf1 include:_spf.google.com -all` |
+| DKIM (TXT que entrega tu proveedor) | Firma cada mensaje | `selector._domainkey` |
+| DMARC (TXT en `_dmarc`) | Qué hacer si fallan los anteriores | `v=DMARC1; p=none; rua=mailto:dmarc@tudominio.example` |
+
+Empieza DMARC con `p=none`, revisa los informes unas semanas y endurece a
+`quarantine` o `reject`. `SMTP_FROM` debe ser de ese mismo dominio.
+
 ## 7. Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
