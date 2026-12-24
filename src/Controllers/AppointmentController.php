@@ -181,6 +181,17 @@ final class AppointmentController
                 return self::error('Solo se pueden reprogramar citas pendientes o confirmadas', 409);
             }
 
+            if ($esPaciente && Horario::yaPaso((string) $cita['fecha_cita'], substr((string) $cita['hora_inicio'], 0, 5))) {
+                $this->db->rollBack();
+                return self::error('No se puede reprogramar una cita que ya pasó', 409);
+            }
+
+            $doctor = $this->doctores->obtenerPorId((int) $cita['id_doctor']);
+            if ($doctor === null || $doctor['estado'] !== Doctor::ESTADO_ACTIVO) {
+                $this->db->rollBack();
+                return self::error('El médico de esta cita ya no atiende. Agenda una nueva con otro médico.', 409);
+            }
+
             if (!$this->citas->verificarDisponibilidad((int) $cita['id_doctor'], $fecha, $hora, $idCita)) {
                 $this->db->rollBack();
                 return self::error('El horario seleccionado ya no está disponible', 409);
