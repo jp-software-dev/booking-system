@@ -139,6 +139,14 @@ El paciente activa los avisos push en «Mi semana» con **Activar avisos** y pue
 * Una tarea programada los envía cada minuto: en la demo, `pg_cron` de Supabase llama a `api/enviar_recordatorios.php`; en XAMPP, programa `php database/enviar_recordatorios.php`.
 * El reinicio diario de la demo borra las suscripciones. Se vuelven a registrar al abrir «Mi semana».
 
+## 🧾 Privacidad de los datos
+
+* **Acceso y portabilidad:** «Mi cuenta» descarga en PDF el perfil, citas, recetas, tratamientos, tomas, navegadores y actividad.
+* **Eliminación de cuenta:** borra contacto, fecha de nacimiento, género, textos clínicos, tratamientos, avisos y los detalles de la bitácora. Las citas y recetas quedan sin identificar.
+* **Conservación:** la tarea de recordatorios borra enlaces vencidos e intentos de más de 30 días; la bitácora solo con `RETENCION_BITACORA_DIAS`.
+* **Cifrado opcional:** con `DATA_ENCRYPTION_KEY` los textos clínicos nuevos se guardan cifrados (libsodium). Los anteriores se siguen leyendo en claro. **Si pierdes la clave, no se recuperan.**
+* **Aviso de privacidad:** `public/privacidad.php`. Es una plantilla: revísala con quien sea responsable de los datos antes de usarla.
+
 ## ✅ Pruebas automáticas
 
 [`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel.

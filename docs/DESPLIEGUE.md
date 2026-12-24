@@ -229,6 +229,15 @@ Son públicas a propósito: aparecen en la pantalla de inicio de sesión. Con
 cuenta del paciente de prueba, ni quitar o cambiar el acceso del médico de
 prueba.
 
+### Cifrado de textos clínicos (opcional)
+
+1. Ejecuta `database/migration_cifrado_pgsql.sql` con `SET search_path TO mediagenda;`.
+2. Genera la clave, guárdala en un gestor de contraseñas y defínela como
+   `DATA_ENCRYPTION_KEY` en Vercel.
+3. Agenda una cita de prueba y comprueba que `motivo_consulta` empieza con `enc:v1:`.
+
+Quitar la clave no descifra nada: lo ya cifrado deja de verse hasta restaurarla.
+
 ## 8. Límites de los planes gratuitos
 
 - **Vercel Hobby:** solo para uso personal y no comercial (una demo de portafolio
