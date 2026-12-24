@@ -189,3 +189,8 @@ function notificar(tipo, mensaje, duracion = 4500) {
     contenedor.appendChild(aviso);
     setTimeout(quitar, duracion);
 }
+
+// Caché de CSS, JS y fuentes (ver public/sw.js). Todas las páginas viven en /public/.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
