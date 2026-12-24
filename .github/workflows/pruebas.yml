@@ -91,6 +91,10 @@ jobs:
       - name: Instalar dependencias de Composer
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # Falla si alguna dependencia del composer.lock tiene un aviso de seguridad.
+      - name: Revisar avisos de seguridad de las dependencias
+        run: composer audit --locked
+
       - name: Crear el esquema (MariaDB)
         if: matrix.driver == 'mysql'
         run: mysql -h 127.0.0.1 -u root -pci_password mediagenda < database/schema_mysql.sql
