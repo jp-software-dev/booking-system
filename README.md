@@ -141,7 +141,7 @@ El paciente activa los avisos push en «Mi semana» con **Activar avisos** y pue
 
 ## ✅ Pruebas automáticas
 
-[`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel. Para correrla en tu equipo, la app necesita `TRUST_PROXY=true`, porque los límites se prueban simulando varias IP.
+[`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel. Para correrla en tu equipo, la app necesita `TRUST_PROXY=true`, porque los límites se prueban simulando varias IP. [`tests/prueba_reglas.php`](tests/prueba_reglas.php) comprueba contra la base las reglas de citas que no se pueden provocar desde las páginas, incluidas las reservas simultáneas.
 
 Para ejecutarla en local contra una base **desechable** con datos demo (crea y borra registros):
 

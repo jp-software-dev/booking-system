@@ -4,7 +4,7 @@
 #   1. Crea una base vacía (MariaDB y PostgreSQL, en paralelo) con el esquema del repositorio.
 #   2. La llena con los datos de demostración.
 #   3. Levanta la app con el mismo punto de entrada que Vercel (api/vercel.php).
-#   4. Corre tests/prueba_integracion.py y revisa que PHP no haya dejado errores ni avisos.
+#   4. Corre tests/prueba_integracion.py y tests/prueba_reglas.php, y revisa que PHP no haya dejado errores ni avisos.
 
 name: Pruebas
 
@@ -116,6 +116,9 @@ jobs:
 
       - name: Pruebas de integración
         run: python3 tests/prueba_integracion.py --base http://127.0.0.1:8000 --log "$RUNNER_TEMP/php.log"
+
+      - name: Pruebas de reglas de citas
+        run: php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_reglas.php
 
       - name: Sin errores ni avisos de PHP
         run: |
