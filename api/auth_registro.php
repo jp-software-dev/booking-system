@@ -47,7 +47,9 @@ if (!empty($_POST['sitio_web'])) {
 Api::exigirCsrf($_POST);
 
 // === LECTURA DE CAMPOS ===
-$campo = static fn (string $nombre): string => trim((string) ($_POST[$nombre] ?? ''));
+// Un campo enviado como lista (nombre[]=...) se trata como vacío.
+$texto = static fn (string $nombre): string => is_string($_POST[$nombre] ?? null) ? $_POST[$nombre] : '';
+$campo = static fn (string $nombre): string => trim($texto($nombre));
 
 $nombre          = $campo('nombre');
 $apellidoPaterno = $campo('apellido_paterno');
@@ -56,8 +58,8 @@ $email           = $campo('email');
 $telefono        = $campo('telefono');
 $fechaNacimiento = $campo('fecha_nacimiento');
 $genero          = $campo('genero');
-$password        = (string) ($_POST['password'] ?? '');
-$confirmacion    = (string) ($_POST['confirm_password'] ?? '');
+$password        = $texto('password');
+$confirmacion    = $texto('confirm_password');
 
 // === CAMPOS OBLIGATORIOS ===
 $faltantes = array_keys(array_filter([

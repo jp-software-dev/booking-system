@@ -109,7 +109,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === MOSTRAR / OCULTAR CONTRASEÑA ===
 document.getElementById('togglePassword').addEventListener('click', () => {
     const campo = document.getElementById('passInput');

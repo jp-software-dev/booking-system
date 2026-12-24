@@ -30,7 +30,7 @@ const MAX_MEDICAMENTOS = 10;
 
 Api::iniciar('POST');
 Api::exigirSesion(Sesion::ROL_DOCTOR);
-$entrada = Api::leerJson();
+$entrada = Api::leerJson('medicamentos');
 Api::exigirCsrf($entrada);
 
 $idDoctor = Sesion::doctorId();

@@ -13,7 +13,7 @@
 
 ## 🌐 Demo en vivo
 
-**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — todos los datos son ficticios y se reinician cada día.
+**[mediagenda-demo.vercel.app](https://mediagenda-demo.vercel.app)** — todos los datos son ficticios y se reinician cada día. Como la cuenta de administrador es pública, el panel oculta el correo y el teléfono de quienes se registran.
 
 | Rol | Usuario | Contraseña |
 |-----|---------|------------|
@@ -55,7 +55,7 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 * **Arranque único:** cada entrada carga `config/config.php`, que lee `.env`, configura los errores e inicia una sesión protegida (HttpOnly, SameSite). Las sesiones pueden guardarse en la base para el alojamiento sin servidor.
 * **SQL portable:** el mismo código funciona en MySQL/MariaDB y PostgreSQL.
 * **API JSON:** las respuestas tienen la forma `{ "status", "message" }` con códigos HTTP correctos; las operaciones que modifican datos exigen token CSRF.
-* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora y un enrutador de lista blanca en Vercel que no sirve el código fuente.
+* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión por IP y por cuenta, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora, política de contenido (CSP) sin scripts de terceros, límites de peticiones en las acciones que envían correos o generan PDF y un enrutador de lista blanca en Vercel que no sirve el código fuente.
 
 ## 🛠 Tecnologías
 
@@ -129,6 +129,10 @@ ADMIN_EMAIL=tu-correo@gmail.com
 
 `ADMIN_EMAIL` recibe el aviso de cada cita nueva; si queda vacío, ese aviso no se envía. El registro no verifica que la dirección sea de quien la escribe, así que la demo publicada solo debe escribir a las direcciones de `MAIL_ALLOWLIST` (separadas por comas). En producción con `DEMO_MODE=true` y la lista vacía no se envía a nadie.
 
+### Cola de correos (opcional)
+
+Con `MAIL_QUEUE=true` las páginas no esperan al servidor SMTP: cada correo se guarda en la tabla `trabajos` y lo envía la misma tarea programada de los recordatorios, con reintentos a 1, 5, 15 y 60 minutos. Los que fallan quedan marcados en la tabla, sin su contenido. Aplica antes `database/migration_cola_trabajos.sql` (o la versión `_pgsql`). **No lo actives sin la tarea programada: no saldría ningún correo.**
+
 ## 🔔 Recordatorios de citas y medicamentos
 
 Las citas pendientes o confirmadas se recuerdan 24 horas antes, y cada toma a su hora, por correo y con aviso push. Los correos respetan la preferencia de notificaciones del paciente. Si tu base ya existía, aplica `database/migration_recordatorios_citas.sql` (o la versión `_pgsql`).
@@ -150,7 +154,7 @@ Las dos últimas están apagadas por defecto, no se usan en la demo y requieren 
 
 ## ✅ Pruebas automáticas
 
-[`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel.
+[`tests/prueba_integracion.py`](tests/prueba_integracion.py) recorre la aplicación: registro, agenda, reprogramación, panel de administración, recuperación de contraseña, recetas, recordatorios, archivos protegidos y modo demo. GitHub Actions ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)) la ejecuta en cada pull request hacia `main` y en cada push a `development`, con MariaDB 10.4 y PostgreSQL 15 y el mismo punto de entrada que Vercel. Para correrla en tu equipo, la app necesita `TRUST_PROXY=true`, porque los límites se prueban simulando varias IP. [`tests/prueba_reglas.php`](tests/prueba_reglas.php) comprueba contra la base las reglas de citas que no se pueden provocar desde las páginas, incluidas las reservas simultáneas.
 
 Para ejecutarla en local contra una base **desechable** con datos demo (crea y borra registros):
 

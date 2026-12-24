@@ -23,6 +23,8 @@ Api::iniciar('POST');
 $idPaciente = Api::exigirSesion(Sesion::ROL_PACIENTE);
 $entrada = Api::leerJson();
 Api::exigirCsrf($entrada);
+// Cada cambio envía correos: se limita para que no se puedan provocar en bucle.
+Api::limitar('cita', $idPaciente, 30, 600);
 
 Api::responderResultado(
     (new AppointmentController())->reschedule((int) ($entrada['id_cita'] ?? 0), $entrada, $idPaciente, Sesion::ROL_PACIENTE)

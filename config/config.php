@@ -50,15 +50,30 @@ define('CONTACTO_UBICACION', (string) Env::get('CONTACTO_UBICACION', 'Tu ciudad'
 date_default_timezone_set('America/Mexico_City');
 
 // === 4. MANEJO DE ERRORES ===
-// En producción los errores solo van al log; en local también se muestran.
+// Los errores solo se muestran si APP_ENV=local está escrito en el .env y no se
+// corre en Vercel: si la variable faltara en un servidor, no se expone nada.
 error_reporting(E_ALL);
-ini_set('display_errors', ES_PRODUCCION ? '0' : '1');
+ini_set('display_errors', Env::get('APP_ENV') === 'local' && getenv('VERCEL') !== '1' ? '1' : '0');
 ini_set('log_errors', '1');
+
+// Identificador para relacionar lo que ve el usuario con su línea en el log.
+define('ID_PETICION', bin2hex(random_bytes(6)));
+
+// Las peticiones de más de 2 segundos quedan en el log (sin parámetros ni datos).
+if (PHP_SAPI !== 'cli') {
+    header('X-Request-Id: ' . ID_PETICION);
+    register_shutdown_function(static function (): void {
+        $segundos = microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
+        if ($segundos > 2) {
+            error_log(sprintf('[%s] Petición lenta: %s %.1f s', ID_PETICION, $_SERVER['SCRIPT_NAME'] ?? '', $segundos));
+        }
+    });
+}
 
 // Cualquier excepción no atrapada se registra y el usuario recibe un mensaje genérico,
 // en JSON si la petición vino a /api o en texto si vino a una página.
 set_exception_handler(static function (Throwable $e): void {
-    error_log(sprintf('Excepción no controlada: %s en %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
+    error_log(sprintf('[%s] Excepción no controlada: %s en %s:%d', ID_PETICION, $e->getMessage(), $e->getFile(), $e->getLine()));
 
     if (!headers_sent()) {
         http_response_code(500);
@@ -69,17 +84,19 @@ set_exception_handler(static function (Throwable $e): void {
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=utf-8');
         }
-        echo json_encode(['status' => 'error', 'message' => 'Error interno del servidor']);
+        echo json_encode(['status' => 'error', 'message' => 'Error interno del servidor (referencia ' . ID_PETICION . ')']);
         return;
     }
 
-    echo 'Ocurrió un error inesperado. Intenta de nuevo más tarde.';
+    echo 'Ocurrió un error inesperado. Intenta de nuevo más tarde. Referencia: ' . ID_PETICION;
 });
 
 // === 5. SESIÓN SEGURA ===
 // La cookie solo viaja por HTTPS en producción o si la petición ya llegó por HTTPS.
 // Desde la línea de comandos (scripts como database/sembrar_demo.php) no hay sesión.
 if (PHP_SAPI !== 'cli') {
+    cabeceras_seguridad(str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/public/'));
+
     $esHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     Sesion::iniciar(ES_PRODUCCION || $esHttps);
     // Una contraseña cambiada invalida las sesiones que se abrieron con la anterior.

@@ -85,11 +85,12 @@ $inicial = mb_strtoupper(mb_substr(Sesion::nombre('U'), 0, 1));
     <link rel="icon" type="image/png" sizes="32x32" href="<?= e(asset('images/favicon-32.png')) ?>">
     <link rel="apple-touch-icon" href="<?= e(asset('images/apple-touch-icon.png')) ?>">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Bibliotecas y fuente alojadas aquí (public/assets/lib). La fuente latina se
+         pide de inmediato: es la que usa casi todo el texto. -->
+    <link rel="preload" href="assets/lib/fuentes/nunito-sans-latin.woff2?v=19" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="<?= e(asset('lib/fuentes/nunito.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('lib/bootstrap/bootstrap.min.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('lib/bootstrap-icons/bootstrap-icons.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/styles.css')) ?>">
     <?php foreach ($estilosExtra ?? [] as $hoja): ?>
         <link rel="stylesheet" href="<?= e(asset($hoja)) ?>">

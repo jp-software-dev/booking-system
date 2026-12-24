@@ -45,6 +45,42 @@ final class ModoDemo
     }
 
     /**
+     * Correo de un paciente tal como lo puede ver el panel.
+     *
+     * En modo demo la contraseña del administrador es pública, así que el correo
+     * de quien se registre se muestra enmascarado. El del paciente de prueba no.
+     *
+     * @param string $email Correo guardado.
+     */
+    public static function correoVisible(string $email): string
+    {
+        if (!self::activo() || strcasecmp($email, self::PACIENTE_EMAIL) === 0) {
+            return $email;
+        }
+
+        return mb_substr($email, 0, 1) . '•••@•••';
+    }
+
+    /**
+     * Teléfono de un paciente tal como lo puede ver el panel (ver correoVisible()).
+     *
+     * @param string|null $telefono Teléfono guardado.
+     * @param string      $email    Correo del mismo paciente.
+     */
+    public static function telefonoVisible(?string $telefono, string $email): string
+    {
+        if ($telefono === null || $telefono === '') {
+            return 'N/A';
+        }
+
+        if (!self::activo() || strcasecmp($email, self::PACIENTE_EMAIL) === 0) {
+            return $telefono;
+        }
+
+        return '••••••' . mb_substr($telefono, -2);
+    }
+
+    /**
      * Indica si el paciente es la cuenta de prueba protegida (solo en modo demo).
      *
      * @param int $idPaciente Paciente a revisar.

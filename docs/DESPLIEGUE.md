@@ -10,7 +10,7 @@ La instalación local con XAMPP está en el [README](../README.md).
 Navegador
    │
    ▼
-Vercel ──► CDN: /public/assets/(css|js|images)/...   (copia estática de public/assets)
+Vercel ──► CDN: /public/assets/(css|js|images|lib)/...   (copia estática de public/assets)
    │        /public/sw.js y /public/manifest.webmanifest (avisos push y app instalable)
    │
    └─────► Función PHP api/vercel.php (runtime vercel-php, PHP 8.3)
@@ -111,7 +111,13 @@ propio usuario.
 |-------|----------|
 | `functions` | Ejecuta `api/vercel.php` con el runtime `vercel-php@0.7.4` (PHP 8.3), que también instala las dependencias de Composer desde `composer.lock`. |
 | `buildCommand` / `outputDirectory` | Copia a `dist/` solo `public/assets`, el service worker (`public/sw.js`) y el manifiesto. Así el CDN sirve CSS, JS e imágenes en las mismas URLs que en XAMPP, y ningún archivo `.php` llega al CDN. |
-| `routes` | Los archivos estáticos se sirven desde el CDN (el service worker sin caché, para que los cambios lleguen de inmediato); cualquier otra ruta va a `api/vercel.php`, con cabeceras de seguridad. |
+| `routes` | Los archivos estáticos se sirven desde el CDN (el service worker sin caché, para que los cambios lleguen de inmediato); cualquier otra ruta va a `api/vercel.php`, con cabeceras de seguridad. Los recursos con `?v=` se guardan un año como `immutable`. |
+
+Las cabeceras de las páginas (CSP, `Permissions-Policy`, COOP y CORP) las pone
+PHP (`cabeceras_seguridad()`), así que valen igual en Vercel y en XAMPP. HSTS lo
+añade Vercel. Un `<script>` o `<style>` en línea necesita
+`nonce="<?= e(nonce_csp()) ?>"`, y los atributos `onclick=` u `onchange=` no se
+ejecutan.
 | `crons` | Llama a `api/demo_reset.php` todos los días a las 09:00 UTC (03:00 en Ciudad de México). |
 | `regions` | `pdx1` (Oregón), la región más cercana a la base de Supabase (`us-west-2`). |
 
@@ -216,6 +222,13 @@ En XAMPP no hace falta Supabase: programa
 `php database/enviar_recordatorios.php` cada minuto en el Programador de tareas
 de Windows.
 
+### Cola de correos (opcional)
+
+Con `MAIL_QUEUE=true` en Vercel, los correos salen desde la tarea de cada minuto
+de arriba. Antes, ejecuta `database/migration_cola_trabajos_pgsql.sql` con
+`SET search_path TO mediagenda;`. Para ver los envíos fallidos:
+`SELECT tipo, intentos, error, fallido_en FROM trabajos WHERE fallido_en IS NOT NULL;`
+
 ## 7. Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
@@ -228,6 +241,11 @@ Son públicas a propósito: aparecen en la pantalla de inicio de sesión. Con
 `DEMO_MODE=true` nadie puede cambiar los datos, la contraseña ni eliminar la
 cuenta del paciente de prueba, ni quitar o cambiar el acceso del médico de
 prueba.
+
+Como la cuenta del administrador es pública, con `DEMO_MODE=true` el panel
+muestra enmascarados el correo y el teléfono de los pacientes (excepto los del
+paciente de prueba) y no permite buscarlos por correo. Los nombres y los motivos
+de consulta sí se ven: la demo debe usarse solo con datos ficticios.
 
 En una instalación real (sin `DEMO_MODE`) puedes activar `TWO_FACTOR` y
 `EMAIL_VERIFICATION` después de ejecutar
