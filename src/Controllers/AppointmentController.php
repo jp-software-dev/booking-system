@@ -96,16 +96,25 @@ final class AppointmentController
             return self::error('El médico seleccionado no está disponible o no tiene consultorio asignado');
         }
 
-        if ($rol === Sesion::ROL_PACIENTE && $this->citas->contarActivasPorPaciente($idPaciente) >= \MAX_CITAS_ACTIVAS) {
-            return self::error(sprintf(
-                'Ya tienes %d citas activas, el máximo permitido. Cancela o espera a que concluya alguna para agendar otra.',
-                \MAX_CITAS_ACTIVAS
-            ), 409);
-        }
-
         // --- Guardar ---
         try {
             $this->db->beginTransaction();
+
+            // El cupo se cuenta con la fila del paciente bloqueada: dos reservas
+            // simultáneas pasan de una en una y no pueden superar el máximo.
+            // El bloqueo debe ser la primera consulta de la transacción para que,
+            // en MariaDB, el conteo ya vea la reserva anterior.
+            if ($rol === Sesion::ROL_PACIENTE) {
+                $this->pacientes->bloquear($idPaciente);
+
+                if ($this->citas->contarActivasPorPaciente($idPaciente) >= \MAX_CITAS_ACTIVAS) {
+                    $this->db->rollBack();
+                    return self::error(sprintf(
+                        'Ya tienes %d citas activas, el máximo permitido. Cancela o espera a que concluya alguna para agendar otra.',
+                        \MAX_CITAS_ACTIVAS
+                    ), 409);
+                }
+            }
 
             if (!$this->citas->verificarDisponibilidad($idDoctor, $fecha, $hora)) {
                 $this->db->rollBack();
@@ -179,6 +188,17 @@ final class AppointmentController
             if (!in_array($cita['estado_cita'], Cita::ESTADOS_MODIFICABLES, true)) {
                 $this->db->rollBack();
                 return self::error('Solo se pueden reprogramar citas pendientes o confirmadas', 409);
+            }
+
+            if ($esPaciente && Horario::yaPaso((string) $cita['fecha_cita'], substr((string) $cita['hora_inicio'], 0, 5))) {
+                $this->db->rollBack();
+                return self::error('No se puede reprogramar una cita que ya pasó', 409);
+            }
+
+            $doctor = $this->doctores->obtenerPorId((int) $cita['id_doctor']);
+            if ($doctor === null || $doctor['estado'] !== Doctor::ESTADO_ACTIVO) {
+                $this->db->rollBack();
+                return self::error('El médico de esta cita ya no atiende. Agenda una nueva con otro médico.', 409);
             }
 
             if (!$this->citas->verificarDisponibilidad((int) $cita['id_doctor'], $fecha, $hora, $idCita)) {

@@ -15,7 +15,9 @@ require_once __DIR__ . '/../config/config.php';
 
 use App\Core\Database;
 use App\Core\Env;
+use App\Helpers\Paginacion;
 use App\Models\Cita;
+use App\Helpers\FiltroCitas;
 use App\Models\Paciente;
 use App\Models\Receta;
 use App\Models\Tratamiento;
@@ -56,12 +58,26 @@ $guardado = (string) $valor('SELECT motivo_consulta FROM citas WHERE id_cita = ?
 $comprobar('el motivo se guarda cifrado', str_starts_with($guardado, 'enc:v1:') && !str_contains($guardado, 'cabeza'), $guardado);
 $comprobar('el motivo se lee en claro', $citas->listarPorPaciente($id, true)[0]['motivo_consulta'] === 'Dolor de cabeza');
 
+$pagina = new Paginacion(1, []);
+$comprobar('la lista paginada del paciente lo lee en claro',
+    $citas->listarPorPaciente($id, true, Cita::ESTADOS, $pagina)[0]['motivo_consulta'] === 'Dolor de cabeza');
+$filtro = FiltroCitas::desdeConsulta(['paciente' => 'Privacidad']);
+foreach (['el panel paginado' => $pagina, 'el panel sin paginar' => null] as $nombre => $conPagina) {
+    $filas = array_column($citas->listarConFiltro($filtro, $conPagina), 'motivo_consulta', 'id_cita');
+    $comprobar("{$nombre} lo lee en claro", ($filas[$idCita] ?? null) === 'Dolor de cabeza', $filas[$idCita] ?? null);
+}
+
 $db->prepare('UPDATE citas SET motivo_consulta = ? WHERE id_cita = ?')->execute(['Texto anterior', $idCita]);
 $comprobar('lo escrito sin cifrar se sigue leyendo', $citas->listarPorPaciente($id, true)[0]['motivo_consulta'] === 'Texto anterior');
 
 $diagnostico = str_repeat('á', 255);
 $idReceta = (new Receta($db))->crear($id, (int) $doctor['id_doctor'], $idCita, $diagnostico, 'Reposo');
 $comprobar('un diagnóstico de 255 letras cabe cifrado', (new Receta($db))->obtenerDetalle($idReceta)['diagnostico'] === $diagnostico);
+
+foreach (['las recetas paginadas' => new Paginacion(1, []), 'las recetas sin paginar' => null] as $nombre => $conPagina) {
+    $filas = array_column((new Receta($db))->listarPorDoctor((int) $doctor['id_doctor'], ['paciente' => 'Privacidad'], $conPagina), 'diagnostico', 'id_receta');
+    $comprobar("{$nombre} del médico se leen en claro", ($filas[$idReceta] ?? null) === $diagnostico);
+}
 
 (new Tratamiento($db))->crear([
     'id_paciente' => $id, 'id_receta' => $idReceta, 'origen' => 'doctor', 'medicamento' => 'Ejemplol', 'dosis' => '1 tableta',

@@ -384,11 +384,16 @@ final class Tratamiento
     }
 
     /**
-     * Marca la toma como avisada (aunque el paciente no tenga navegadores suscritos).
+     * Aparta el aviso de una toma antes de enviarlo (aunque el paciente no tenga
+     * navegadores suscritos). Devuelve false si otra ejecución ya lo tomó, para
+     * que dos tareas solapadas no avisen dos veces.
      */
-    public function marcarNotificada(int $idToma): void
+    public function reservarAviso(int $idToma): bool
     {
-        $this->db->prepare('UPDATE tomas SET notificada_en = ? WHERE id_toma = ?')->execute([date('Y-m-d H:i:s'), $idToma]);
+        $stmt = $this->db->prepare('UPDATE tomas SET notificada_en = ? WHERE id_toma = ? AND notificada_en IS NULL');
+        $stmt->execute([date('Y-m-d H:i:s'), $idToma]);
+
+        return $stmt->rowCount() === 1;
     }
 
     /**

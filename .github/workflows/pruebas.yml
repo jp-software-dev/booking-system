@@ -4,7 +4,7 @@
 #   1. Crea una base vacía (MariaDB y PostgreSQL, en paralelo) con el esquema del repositorio.
 #   2. La llena con los datos de demostración.
 #   3. Levanta la app con el mismo punto de entrada que Vercel (api/vercel.php).
-#   4. Corre tests/prueba_integracion.py y revisa que PHP no haya dejado errores ni avisos.
+#   4. Corre tests/prueba_integracion.py y tests/prueba_reglas.php, y revisa que PHP no haya dejado errores ni avisos.
 
 name: Pruebas
 
@@ -73,8 +73,10 @@ jobs:
       DB_SSLMODE: disable
       SESSION_DRIVER: ${{ matrix.sesiones }}
       MAIL_DRIVER: log
+      HIBP_CHECK: "false"
       DEMO_MODE: "true"
-      TRUST_PROXY: "false"
+      # Las pruebas simulan varias IP con X-Real-IP, como hace el proxy de Vercel.
+      TRUST_PROXY: "true"
 
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +91,10 @@ jobs:
 
       - name: Instalar dependencias de Composer
         run: composer install --no-interaction --no-progress --prefer-dist
+
+      # Falla si alguna dependencia del composer.lock tiene un aviso de seguridad.
+      - name: Revisar avisos de seguridad de las dependencias
+        run: composer audit --locked
 
       - name: Crear el esquema (MariaDB)
         if: matrix.driver == 'mysql'
@@ -120,6 +126,27 @@ jobs:
 
       - name: Pruebas de integración
         run: python3 tests/prueba_integracion.py --base http://127.0.0.1:8000 --log "$RUNNER_TEMP/php.log"
+
+      - name: Pruebas de reglas de citas
+        run: php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_reglas.php
+
+      - name: Pruebas de la cola de trabajos
+        run: MAIL_QUEUE=true MAIL_DRIVER=log php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_cola.php
+
+      # Segunda instancia sin modo demo, con las opciones de acceso activadas.
+      - name: Pruebas de autenticación
+        env:
+          DEMO_MODE: "false"
+          TWO_FACTOR: "true"
+          EMAIL_VERIFICATION: "true"
+          HIBP_CHECK: "true"
+          HIBP_URL: http://127.0.0.1:8002/range
+          TRUST_PROXY: "true"
+          URL_BASE: http://127.0.0.1:8001
+        run: |
+          VERCEL=1 php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" -S 127.0.0.1:8001 api/vercel.php > /dev/null 2>&1 &
+          sleep 2
+          python tests/prueba_autenticacion.py --base http://127.0.0.1:8001 --log "$RUNNER_TEMP/php.log"
 
       - name: Pruebas de privacidad
         run: DATA_ENCRYPTION_KEY="$(openssl rand -base64 32)" php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_privacidad.php

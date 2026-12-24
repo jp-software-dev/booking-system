@@ -148,6 +148,15 @@ final class EmailService
         return Mailer::enviarCorreo((string) $tomas[0]['paciente_email'], 'Hora de tu medicamento - MediAgenda', $mensaje);
     }
 
+    /** Enlace para confirmar el correo de una cuenta nueva. */
+    public static function enviarVerificacionCorreo(string $email, string $enlace): bool
+    {
+        $mensaje = "Confirma tu correo para activar tu cuenta de MediAgenda:\n\n{$enlace}\n\n"
+            . "El enlace vence en 24 horas. Si no creaste la cuenta, ignora este mensaje.";
+
+        return Mailer::enviarCorreo($email, 'Confirma tu correo - MediAgenda', $mensaje);
+    }
+
     /**
      * Envía el enlace para restablecer la contraseña olvidada.
      *

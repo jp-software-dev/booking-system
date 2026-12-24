@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Helpers\PoliticaContrasena;
 use App\Demo\ModoDemo;
 use App\Helpers\Bitacora;
 use App\Http\Api;
@@ -45,6 +46,10 @@ $hashDePassword = static function () use ($entrada): string {
     $password = (string) ($entrada['password'] ?? '');
     if (strlen($password) < 8 || strlen($password) > 200) {
         Api::error('La contraseña debe tener al menos 8 caracteres');
+    }
+
+    if (PoliticaContrasena::filtrada($password)) {
+        Api::error(PoliticaContrasena::MENSAJE_FILTRADA);
     }
 
     return password_hash($password, PASSWORD_DEFAULT);

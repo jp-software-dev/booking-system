@@ -14,6 +14,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Http\Api;
 use App\Services\DatosPaciente;
 use App\Http\Sesion;
 use App\Models\Cita;
@@ -24,6 +25,9 @@ if (!Sesion::tieneRol(Sesion::ROL_PACIENTE)) {
     http_response_code(403);
     exit('Acceso denegado.');
 }
+
+// Generar el documento es costoso.
+Api::limitar('pdf', (int) Sesion::usuarioId(), 10, 300);
 
 $idPaciente = (int) Sesion::usuarioId();
 $paciente = (new Paciente())->obtenerPorId($idPaciente);

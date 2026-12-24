@@ -186,3 +186,12 @@ function notificar(tipo, mensaje, duracion = 4500) {
     contenedor.appendChild(aviso);
     setTimeout(quitar, duracion);
 }
+
+// Los <select data-enviar-al-cambiar> envían su formulario al elegir una opción
+// (la política de contenido no permite atributos onchange).
+document.addEventListener('change', (evento) => {
+    const campo = evento.target.closest('[data-enviar-al-cambiar]');
+    if (campo) {
+        campo.form.requestSubmit();
+    }
+});

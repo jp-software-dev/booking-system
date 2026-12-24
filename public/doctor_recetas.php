@@ -14,6 +14,7 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Http\Sesion;
+use App\Helpers\Paginacion;
 use App\Models\Receta;
 
 Sesion::exigirRol(Sesion::ROL_DOCTOR);
@@ -32,8 +33,10 @@ $filtros = [
 ];
 $hayFiltros = implode('', $filtros) !== '';
 
-$recetas = (new Receta())->listarPorDoctor($idDoctor, $filtros);
-$totalMedicamentos = array_sum(array_map(static fn (array $r): int => (int) $r['medicamentos'], $recetas));
+$modelo = new Receta();
+$paginacion = new Paginacion($modelo->contarPorDoctor($idDoctor, $filtros), $_GET);
+$recetas = $modelo->listarPorDoctor($idDoctor, $filtros, $paginacion);
+$totalMedicamentos = $modelo->contarMedicamentosPorDoctor($idDoctor, $filtros);
 
 // === VISTA ===
 $tituloPagina = 'Recetas emitidas';
@@ -44,7 +47,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     <div class="ma-encabezado-pagina">
         <div>
             <h1 class="ma-titulo">Recetas emitidas</h1>
-            <p class="ma-subtitulo"><?= count($recetas) ?> receta(s) · <?= $totalMedicamentos ?> medicamento(s) recetado(s)<?= $hayFiltros ? ' con estos filtros' : '' ?></p>
+            <p class="ma-subtitulo"><?= $paginacion->totalRegistros ?> receta(s) · <?= $totalMedicamentos ?> medicamento(s) recetado(s)<?= $hayFiltros ? ' con estos filtros' : '' ?></p>
         </div>
     </div>
 
@@ -101,6 +104,12 @@ require __DIR__ . '/../src/views/layout/header.php';
             </div>
         </div>
     <?php endif; ?>
+    <?php
+    if ($paginacion->totalPaginas > 1) {
+        $itemsMostrados = count($recetas);
+        require __DIR__ . '/../src/views/partials/pagination.php';
+    }
+    ?>
 </div>
 
 <?php

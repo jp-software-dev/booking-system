@@ -3,8 +3,8 @@
  * PARCIAL: PAGINADOR DE LISTADOS
  *
  * Dibuja «Anterior  1 … 4 5 [6] 7 8 … N  Siguiente» y el selector de registros
- * por página. Lo usan admin.php, admin_historial.php, admin_bitacora.php y
- * admin_pacientes.php.
+ * por página. Lo usan admin.php, admin_historial.php, admin_bitacora.php,
+ * admin_pacientes.php, historial.php y doctor_recetas.php.
  *
  * Variables que la página debe definir antes de incluirlo:
  * @var \App\Helpers\Paginacion $paginacion     Estado de la paginación.
@@ -41,7 +41,7 @@ $rango = $fin >= $inicio ? range($inicio, $fin) : [];
                 <?php endif; ?>
             <?php endforeach; ?>
             <label for="perPageSelect" class="text-secondary mb-0">Por página:</label>
-            <select id="perPageSelect" name="per_page" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            <select id="perPageSelect" name="per_page" class="form-select form-select-sm" style="width: auto;" data-enviar-al-cambiar>
                 <?php foreach (\App\Helpers\Paginacion::OPCIONES_POR_PAGINA as $opcion): ?>
                     <option value="<?= $opcion ?>" <?= $paginacion->porPagina === $opcion ? 'selected' : '' ?>><?= $opcion ?></option>
                 <?php endforeach; ?>

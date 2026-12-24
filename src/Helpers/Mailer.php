@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Helpers;
 
 use App\Core\Env;
+use App\Models\Trabajo;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
+use Throwable;
 
 /**
  * ENVÍO DE CORREOS (SMTP CON PHPMAILER)
@@ -14,6 +16,8 @@ use PHPMailer\PHPMailer\PHPMailer;
  * Variables de entorno usadas:
  *   MAIL_DRIVER  "smtp" (por defecto) envía el correo. "log" no lo envía: lo
  *                escribe en el log de PHP, útil en desarrollo sin servidor SMTP.
+ *   MAIL_QUEUE   "true" deja los correos en la tabla `trabajos` y los envía la
+ *                tarea programada, con reintentos. Requiere esa tarea.
  *   APP_ENV      Con "production", el modo "log" solo anota el asunto: el cuerpo
  *                puede llevar enlaces de recuperación y datos personales.
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
@@ -27,15 +31,42 @@ final class Mailer
     private const TIMEOUT_SMTP = 15;
 
     /**
-     * Envía un correo.
+     * Envía un correo, o lo deja en la cola con MAIL_QUEUE=true para que la
+     * petición no espere al servidor SMTP.
      *
      * @param string $destinatario Correo del destinatario.
      * @param string $asunto       Asunto.
      * @param string $mensaje      Cuerpo del correo (texto plano o HTML).
      * @param bool   $esHtml       true si $mensaje es HTML.
-     * @return bool true si se envió (o se registró en modo "log").
+     * @return bool true si se envió, se encoló o se registró en modo "log".
      */
     public static function enviarCorreo(string $destinatario, string $asunto, string $mensaje, bool $esHtml = false): bool
+    {
+        if (self::enCola()) {
+            try {
+                (new Trabajo())->encolar('correo', ['para' => $destinatario, 'asunto' => $asunto, 'mensaje' => $mensaje, 'html' => $esHtml]);
+                return true;
+            } catch (Throwable $e) {
+                // Sin cola (por ejemplo, falta la migración) se envía en el momento.
+                error_log('No se pudo encolar el correo: ' . $e->getMessage());
+            }
+        }
+
+        return self::enviarAhora($destinatario, $asunto, $mensaje, $esHtml);
+    }
+
+    /**
+     * Indica si los correos se envían desde la tarea programada.
+     */
+    public static function enCola(): bool
+    {
+        return Env::get('MAIL_QUEUE', 'false') === 'true';
+    }
+
+    /**
+     * Envía el correo sin pasar por la cola (mismos parámetros que enviarCorreo()).
+     */
+    public static function enviarAhora(string $destinatario, string $asunto, string $mensaje, bool $esHtml = false): bool
     {
         if (!filter_var($destinatario, FILTER_VALIDATE_EMAIL)) {
             error_log('Mailer: destinatario inválido o vacío.');

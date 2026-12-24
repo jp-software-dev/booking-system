@@ -13,7 +13,8 @@
  * Respuesta: { status, message, role, redirect }
  *
  * Seguridad aplicada:
- *   - Honeypot contra bots y límite de intentos por IP con bloqueo progresivo.
+ *   - Honeypot contra bots y bloqueo progresivo por IP (5 fallos) y por cuenta
+ *     (10 fallos desde cualquier IP). Un acierto no borra los fallos de la IP.
  *   - password_verify() se ejecuta siempre (con un hash ficticio si el usuario
  *     no existe) para que el tiempo de respuesta no revele qué cuentas existen.
  *   - Regeneración del id de sesión al autenticar (evita fijación de sesión).
@@ -21,6 +22,9 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Models\DosPasos;
+use App\Models\VerificacionCorreo;
+use App\Services\EmailService;
 use App\Core\Database;
 use App\Helpers\Bitacora;
 use App\Helpers\RateLimiter;
@@ -47,10 +51,12 @@ if (!empty($entrada['sitio_web'])) {
 }
 
 // === LÍMITE DE INTENTOS ===
+const MENSAJE_BLOQUEADO = 'Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentar.';
+
 $claveLimite = RateLimiter::claveParaIp('login');
-// El intento se cuenta antes de verificar la contraseña; si es correcta, se reinicia.
+// El intento se cuenta antes de verificar la contraseña; si es correcta, se devuelve.
 if (!RateLimiter::consumir($claveLimite, 5, 300)) {
-    Api::error('Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentar.', 429);
+    Api::error(MENSAJE_BLOQUEADO, 429);
 }
 
 // === VALIDACIÓN DE ENTRADA ===
@@ -68,6 +74,14 @@ $esUsuario = preg_match('/^[A-Za-z0-9_.\-]{1,50}$/', $identificador) === 1;
 
 if ((!$esCorreo && !$esUsuario) || strlen($password) > 200) {
     Api::error(MENSAJE_CREDENCIALES, 401);
+}
+
+// === LÍMITE POR CUENTA ===
+// Frena los intentos repartidos entre muchas IP. Se aplica exista o no la cuenta,
+// para que el bloqueo no revele cuáles están registradas.
+$claveCuenta = 'login_cuenta_' . sha1(mb_strtolower($identificador));
+if (!RateLimiter::consumir($claveCuenta, 10, 900, 10)) {
+    Api::error(MENSAJE_BLOQUEADO, 429);
 }
 
 // === BÚSQUEDA DEL USUARIO ===
@@ -116,6 +130,36 @@ if (!$passwordCorrecta || $usuario === null) {
     Api::error(MENSAJE_CREDENCIALES, 401);
 }
 
+// === SEGUNDO PASO Y CORREO SIN CONFIRMAR ===
+// Se revisan después de la contraseña: nada de esto se revela sin ella.
+if ($usuario['tabla'] === 'usuarios' && DosPasos::disponible()) {
+    $dosPasos = new DosPasos($db);
+    if ($dosPasos->activo($usuario['id'])) {
+        $codigo = trim((string) ($entrada['codigo'] ?? ''));
+        // Además del límite por IP, uno por cuenta: el código tiene solo 6 dígitos.
+        if ($codigo !== '' && !RateLimiter::consumir('codigo_' . $usuario['id'], 10, 900)) {
+            Api::error('Demasiados intentos. Espera unos minutos.', 429);
+        }
+        if ($codigo === '' || !$dosPasos->verificar($usuario['id'], $codigo)) {
+            Api::error(
+                $codigo === '' ? 'Escribe el código de tu aplicación de autenticación' : 'El código no es válido',
+                401,
+                ['requiere_codigo' => true]
+            );
+        }
+    }
+}
+
+if ($usuario['tabla'] === 'pacientes' && VerificacionCorreo::exigida()) {
+    $verificacion = new VerificacionCorreo($db);
+    if ($verificacion->pendiente($usuario['id'])) {
+        if (RateLimiter::consumir('verificar_' . $usuario['id'], 3, 3600)) {
+            EmailService::enviarVerificacionCorreo($identificador, BASE_URL . 'public/verificar_correo.php?token=' . $verificacion->crear($usuario['id']));
+        }
+        Api::error('Confirma tu correo para entrar: revisa el enlace que te enviamos.', 403);
+    }
+}
+
 // === INICIO DE SESIÓN ===
 // Si el algoritmo o costo de hash por defecto cambió, se actualiza el hash guardado.
 if (password_needs_rehash($hashAVerificar, PASSWORD_DEFAULT)) {
@@ -128,7 +172,8 @@ if (password_needs_rehash($hashAVerificar, PASSWORD_DEFAULT)) {
 }
 
 Sesion::autenticar($usuario['id'], $usuario['nombre'], $usuario['rol'], $usuario['id_doctor']);
-RateLimiter::resetAttempts($claveLimite);
+RateLimiter::devolver($claveLimite);
+RateLimiter::resetAttempts($claveCuenta);
 Bitacora::registrar('login_exitoso', 'sesion', $usuario['id']);
 
 Api::exito('Bienvenido', [

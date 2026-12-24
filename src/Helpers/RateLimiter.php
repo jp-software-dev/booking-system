@@ -50,6 +50,69 @@ final class RateLimiter
     }
 
     /**
+     * Segundos que faltan para que la clave vuelva a admitir intentos.
+     *
+     * @param string $clave   Identificador limitado.
+     * @param int    $ventana Duración de la ventana en segundos.
+     */
+    public static function segundosRestantes(string $clave, int $ventana): int
+    {
+        $stmt = Database::getInstance()->prepare('SELECT first_attempt, blocked_until FROM login_attempts WHERE identificador = ?');
+        $stmt->execute([$clave]);
+        $fila = $stmt->fetch();
+
+        if (!$fila) {
+            return 1;
+        }
+
+        $fin = !empty($fila['blocked_until'])
+            ? (int) strtotime((string) $fila['blocked_until'])
+            : (int) strtotime((string) $fila['first_attempt']) + $ventana;
+
+        return max(1, $fin - time());
+    }
+
+    /**
+     * Devuelve el intento que contó consumir() cuando la operación salió bien,
+     * sin borrar los intentos fallidos anteriores.
+     *
+     * Se usa en el contador por IP del inicio de sesión: si un acierto lo
+     * reiniciara, cualquiera con una cuenta propia podría alternar fallos y
+     * aciertos para probar contraseñas sin llegar nunca al bloqueo.
+     *
+     * @param string $clave         Identificador que se había consumido.
+     * @param int    $umbralBloqueo El mismo umbral que se pasó a consumir().
+     */
+    public static function devolver(string $clave, int $umbralBloqueo = 5): void
+    {
+        self::conCerrojo($clave, static function () use ($clave, $umbralBloqueo): bool {
+            $db = Database::getInstance();
+            $stmt = $db->prepare('SELECT attempts, block_count, blocked_until FROM login_attempts WHERE identificador = ?');
+            $stmt->execute([$clave]);
+            $fila = $stmt->fetch();
+
+            if (!$fila || (int) $fila['attempts'] < 1) {
+                return true;
+            }
+
+            $intentos = (int) $fila['attempts'] - 1;
+            $bloqueos = (int) $fila['block_count'];
+            $bloqueadoHasta = $fila['blocked_until'];
+
+            // Si el bloqueo lo disparó el propio intento que salió bien, se deshace.
+            if ($bloqueadoHasta !== null && $intentos < $umbralBloqueo) {
+                $bloqueos = max(0, $bloqueos - 1);
+                $bloqueadoHasta = null;
+            }
+
+            $db->prepare('UPDATE login_attempts SET attempts = ?, block_count = ?, blocked_until = ? WHERE identificador = ?')
+               ->execute([$intentos, $bloqueos, $bloqueadoHasta, $clave]);
+
+            return true;
+        });
+    }
+
+    /**
      * Ejecuta la operación con un cerrojo exclusivo para la clave.
      *
      * En PostgreSQL el cerrojo dura lo que la transacción (compatible con el

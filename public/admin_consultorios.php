@@ -125,7 +125,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === ESPECIALIDAD DEL CONSULTORIO ===
 // Al cambiarla, la lista de médicos elegibles cambia, por eso se recarga la página.
 document.querySelectorAll('.form-especialidad').forEach((formulario) => {
