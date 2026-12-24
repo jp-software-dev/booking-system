@@ -558,6 +558,28 @@ check("la bitácora registra las recetas emitidas", "emitir_receta" in html and 
 codigo, cuerpo = d.pedir("/api/exportar_bitacora.php?formato=csv")
 check("un paciente no exporta la bitácora -> 403", codigo == 403, codigo)
 
+# === PAGINACIÓN ===
+for ruta in ["/public/admin.php?per_page=200", "/public/admin.php?page=2", "/public/admin.php?paciente=a&estado=Completada&page=2",
+             "/public/admin_historial.php?page=999", "/public/admin_pacientes.php?ver=1&page=2",
+             "/public/admin_bitacora.php?usuario=1", "/public/admin_bitacora.php?usuario=paciente"]:
+    codigo, html = a.pagina(ruta)
+    check(f"paginación: {ruta}", codigo == 200 and sin_errores_php(html), codigo)
+codigo, html = a.pagina("/public/admin.php?per_page=500")
+check("500 por página ya no se admite", codigo == 200 and 'value="500"' not in html, codigo)
+
+
+def ids_de_panel(pagina):
+    return re.findall(r'data-eliminar="(\d+)"', a.pagina(f"/public/admin.php?page={pagina}")[1])
+
+
+primera, segunda = ids_de_panel(1), ids_de_panel(2)
+check("el panel no repite citas entre páginas", primera and segunda and not set(primera) & set(segunda), (len(primera), len(segunda)))
+for ruta in ["/public/historial.php?page=2", "/public/historial.php"]:
+    codigo, html = d.pagina(ruta)
+    check(f"paginación: {ruta}", codigo == 200 and sin_errores_php(html), codigo)
+codigo, html = doc.pagina("/public/doctor_recetas.php?page=2")
+check("paginación: recetas del médico", codigo == 200 and sin_errores_php(html), codigo)
+
 # === LÍMITES Y ENTRADAS MAL FORMADAS ===
 x = Cliente()
 x.pagina("/public/login.php")

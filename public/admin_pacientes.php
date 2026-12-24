@@ -32,7 +32,9 @@ if ($idVer !== null) {
     if ($paciente === null) {
         Sesion::redirigir('admin_pacientes.php');
     }
-    $citas = (new Cita())->listarPorPaciente($idVer, true);
+    $modelo = new Cita();
+    $paginacion = new Paginacion($modelo->contarPorPaciente($idVer, true), $_GET);
+    $citas = $modelo->listarPorPaciente($idVer, true, Cita::ESTADOS, $paginacion);
 }
 
 // === DATOS: LISTADO ===
@@ -106,6 +108,13 @@ require __DIR__ . '/../src/views/layout/header.php';
                 </table>
             </div>
         </div>
+
+        <?php
+        if ($paginacion->totalPaginas > 1) {
+            $itemsMostrados = count($citas);
+            require __DIR__ . '/../src/views/partials/pagination.php';
+        }
+        ?>
     </div>
 
 <?php else: ?>
