@@ -55,7 +55,7 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 * **Arranque único:** cada entrada carga `config/config.php`, que lee `.env`, configura los errores e inicia una sesión protegida (HttpOnly, SameSite). Las sesiones pueden guardarse en la base para el alojamiento sin servidor.
 * **SQL portable:** el mismo código funciona en MySQL/MariaDB y PostgreSQL.
 * **API JSON:** las respuestas tienen la forma `{ "status", "message" }` con códigos HTTP correctos; las operaciones que modifican datos exigen token CSRF.
-* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión por IP y por cuenta, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora y un enrutador de lista blanca en Vercel que no sirve el código fuente.
+* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión por IP y por cuenta, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora, política de contenido (CSP) sin scripts de terceros y un enrutador de lista blanca en Vercel que no sirve el código fuente.
 
 ## 🛠 Tecnologías
 

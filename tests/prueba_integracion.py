@@ -132,6 +132,21 @@ class Cliente:
             return codigo, {"_crudo": contenido[:300]}
 
 
+# === CABECERAS DE SEGURIDAD ===
+cab = Cliente()
+codigo, html = cab.pagina("/public/login.php")
+csp = cab.ultimas_cabeceras.get("Content-Security-Policy", "")
+nonce = re.search(r"script-src 'self' 'nonce-([^']+)'", csp)
+check("las páginas envían CSP con nonce", nonce is not None and "object-src 'none'" in csp, csp)
+check("los scripts en línea llevan el nonce de la respuesta",
+      nonce is not None and f'<script nonce="{nonce.group(1)}">' in html and "<script>" not in html)
+check("sin recursos de terceros", not re.search(r'(src|href)="https?://(cdn\.|fonts\.)', html))
+for cabecera in ["Permissions-Policy", "Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy", "X-Content-Type-Options"]:
+    check(f"cabecera {cabecera}", cabecera in cab.ultimas_cabeceras, list(cab.ultimas_cabeceras))
+check("no se anuncia la versión de PHP", "X-Powered-By" not in cab.ultimas_cabeceras)
+codigo, html = cab.pagina("/public/registro.php")
+check("sin manejadores ni etiquetas sin nonce en registro", "<style>" not in html and "<script>" not in html)
+
 # === PACIENTE NUEVO ===
 p = Cliente()
 codigo, html = p.pagina("/public/registro.php")

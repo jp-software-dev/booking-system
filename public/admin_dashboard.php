@@ -19,7 +19,7 @@ $tituloPagina = 'Métricas';
 require __DIR__ . '/../src/views/layout/header.php';
 ?>
 
-<style>
+<style nonce="<?= e(nonce_csp()) ?>">
 /* Cada gráfica vive en una caja de altura fija: sin ella, el lienzo crece con su propio contenedor. */
 .ma-grafica { position: relative; height: 260px; }
 
@@ -136,9 +136,9 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-<script>
+<script src="<?= e(asset('lib/chart/chart.umd.min.js')) ?>"></script>
+<script src="<?= e(asset('lib/chart/chartjs-plugin-datalabels.min.js')) ?>"></script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // Plugin ligero: dibuja el total centrado dentro de la dona (número grande + etiqueta).
 // Se registra solo en la instancia de chartEstado (no globalmente) para no afectar otras gráficas.
 const centerTextPlugin = {

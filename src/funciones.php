@@ -21,6 +21,58 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('nonce_csp')) {
+    /**
+     * Nonce de esta petición para los <script> y <style> en línea.
+     * Sin él, la política de contenido (CSP) no los ejecuta ni los aplica.
+     */
+    function nonce_csp(): string
+    {
+        static $nonce = null;
+
+        return $nonce ??= base64_encode(random_bytes(16));
+    }
+}
+
+if (!function_exists('cabeceras_seguridad')) {
+    /**
+     * Envía las cabeceras de seguridad de una respuesta.
+     *
+     * @param bool $esPagina Si es una página HTML, añade la política de contenido.
+     *                       Los PDF y el JSON no la necesitan.
+     */
+    function cabeceras_seguridad(bool $esPagina): void
+    {
+        header_remove('X-Powered-By');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header('Cross-Origin-Resource-Policy: same-origin');
+
+        if (!$esPagina) {
+            return;
+        }
+
+        $nonce = "'nonce-" . nonce_csp() . "'";
+        header('Content-Security-Policy: ' . implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' {$nonce}",
+            "style-src 'self' {$nonce}",
+            // Las vistas y las gráficas usan atributos style="..."; no ejecutan código.
+            "style-src-attr 'unsafe-inline'",
+            "img-src 'self' data:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+        ]));
+    }
+}
+
 if (!function_exists('asset')) {
     /**
      * Devuelve la ruta de un archivo de public/assets con un parámetro de versión

@@ -41,7 +41,7 @@ $rango = $fin >= $inicio ? range($inicio, $fin) : [];
                 <?php endif; ?>
             <?php endforeach; ?>
             <label for="perPageSelect" class="text-secondary mb-0">Por página:</label>
-            <select id="perPageSelect" name="per_page" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            <select id="perPageSelect" name="per_page" class="form-select form-select-sm" style="width: auto;" data-enviar-al-cambiar>
                 <?php foreach (\App\Helpers\Paginacion::OPCIONES_POR_PAGINA as $opcion): ?>
                     <option value="<?= $opcion ?>" <?= $paginacion->porPagina === $opcion ? 'selected' : '' ?>><?= $opcion ?></option>
                 <?php endforeach; ?>

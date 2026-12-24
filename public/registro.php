@@ -24,7 +24,7 @@ if (Sesion::estaAutenticado()) {
 
 require __DIR__ . '/../src/views/layout/header.php';
 ?>
-<style>
+<style nonce="<?= e(nonce_csp()) ?>">
     /* Pasos del formulario: solo el paso activo es visible y entra deslizándose. */
     .step-container { display: none; }
     .step-container.active { display: block; animation: entrarPaso var(--ma-medio) var(--ma-curva) both; }
@@ -124,7 +124,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // === MENSAJES DE ERROR POR CAMPO ===
 
 /** Muestra un mensaje de error debajo del campo. */

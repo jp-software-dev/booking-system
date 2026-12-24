@@ -80,6 +80,8 @@ set_exception_handler(static function (Throwable $e): void {
 // La cookie solo viaja por HTTPS en producción o si la petición ya llegó por HTTPS.
 // Desde la línea de comandos (scripts como database/sembrar_demo.php) no hay sesión.
 if (PHP_SAPI !== 'cli') {
+    cabeceras_seguridad(str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/public/'));
+
     $esHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     Sesion::iniciar(ES_PRODUCCION || $esHttps);
     // Una contraseña cambiada invalida las sesiones que se abrieron con la anterior.
