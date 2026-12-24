@@ -201,7 +201,7 @@ final class NotificadorPush
                 'publicKey'  => self::clavePublica(),
                 'privateKey' => (string) Env::get('VAPID_PRIVATE_KEY', ''),
             ],
-        ], ['TTL' => self::VIGENCIA_SEGUNDOS, 'urgency' => 'high'], new Psr18Client(HttpClient::create(['timeout' => 10])));
+        ], ['TTL' => self::VIGENCIA_SEGUNDOS, 'urgency' => 'high'], new Psr18Client(HttpClient::create(['timeout' => 10, 'max_duration' => 15, 'max_redirects' => 0])));
         $webPush->setReuseVAPIDHeaders(true);
 
         return $webPush;

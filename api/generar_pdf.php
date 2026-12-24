@@ -16,6 +16,7 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Helpers\FiltroCitas;
+use App\Http\Api;
 use App\Http\Sesion;
 use App\Models\Cita;
 use App\Models\Doctor;
@@ -31,6 +32,9 @@ if (!Sesion::esAdmin()) {
     http_response_code(403);
     exit('Acceso denegado.');
 }
+
+// Generar el documento es costoso.
+Api::limitar('pdf', (int) Sesion::usuarioId(), 10, 300);
 
 // Margen de memoria adicional para Dompdf (complementa el límite de filas, no lo sustituye).
 ini_set('memory_limit', '512M');

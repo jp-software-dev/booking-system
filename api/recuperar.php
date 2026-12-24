@@ -41,8 +41,13 @@ if (!ValidationHelper::validateEmail($email)) {
     Api::error('Correo electrónico inválido');
 }
 
+// === LÍMITE POR CORREO ===
+// Aunque se pidan desde muchas IP, un buzón no recibe más de 3 enlaces por hora.
+// Si se supera, la respuesta no cambia: no debe revelar nada de la cuenta.
+$puedeEnviar = RateLimiter::consumir('recuperar_correo_' . sha1(mb_strtolower($email)), 3, 3600, 3);
+
 // === ENVÍO DEL ENLACE (solo si la cuenta existe y está activa) ===
-if ((new Paciente())->buscarIdActivoPorEmail($email) !== null) {
+if ($puedeEnviar && (new Paciente())->buscarIdActivoPorEmail($email) !== null) {
     $token = (new TokenPassword())->crearRestablecimiento($email);
     $enlace = BASE_URL . 'public/restablecer.php?token=' . $token;
 

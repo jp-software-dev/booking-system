@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Http\Api;
 use App\Http\Sesion;
 use App\Models\Receta;
 use App\Models\Tratamiento;
@@ -22,6 +23,9 @@ if (!Sesion::estaAutenticado()) {
     http_response_code(401);
     exit('Inicia sesión para descargar la receta.');
 }
+
+// Generar el documento es costoso.
+Api::limitar('pdf', (int) Sesion::usuarioId(), 10, 300);
 
 $idReceta = filter_var($_GET['id_receta'] ?? null, FILTER_VALIDATE_INT);
 $receta = $idReceta !== false ? (new Receta())->obtenerDetalle((int) $idReceta) : null;
