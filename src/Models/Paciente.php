@@ -22,6 +22,9 @@ use Throwable;
  */
 final class Paciente
 {
+    /** Fecha de relleno de una cuenta eliminada (la columna no admite NULL). */
+    public const NACIMIENTO_BORRADO = '1900-01-01';
+
     /** Valores válidos del ENUM pacientes.genero. */
     public const GENEROS = ['Masculino', 'Femenino', 'Otro'];
 
@@ -306,10 +309,10 @@ final class Paciente
 
         $stmt = $this->db->prepare(
             "UPDATE pacientes SET nombre = 'Usuario eliminado', apellido_paterno = '', apellido_materno = NULL,
-                    telefono = NULL, email = ?, cuenta_eliminada = 1
+                    telefono = NULL, email = ?, fecha_nacimiento = ?, genero = 'Otro', cuenta_eliminada = 1
              WHERE id_paciente = ? AND cuenta_eliminada = 0"
         );
-        $stmt->execute([$emailAnonimo, $idPaciente]);
+        $stmt->execute([$emailAnonimo, self::NACIMIENTO_BORRADO, $idPaciente]);
 
         if ($stmt->rowCount() === 0) {
             return false;

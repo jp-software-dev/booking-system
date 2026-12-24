@@ -15,6 +15,7 @@
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Services\Retencion;
 use App\Core\Env;
 use App\Helpers\Mailer;
 use App\Http\Api;
@@ -40,6 +41,8 @@ $citas = (new RecordatoriosCitas())->enviarPendientes();
 if ($citas['citas'] > 0) {
     error_log('Recordatorios de citas: ' . json_encode($citas));
 }
+
+(new Retencion())->depurar();
 
 // Con MAIL_QUEUE=true, aquí salen los correos en cola (incluidos los de arriba).
 $cola = Mailer::enCola() ? (new ColaTrabajos())->procesar() : null;

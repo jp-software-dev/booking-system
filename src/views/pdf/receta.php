@@ -20,7 +20,7 @@ $doctor = 'Dr(a). ' . $receta['doctor_nombre'] . ' ' . $receta['doctor_apellido'
 $especialidad = (string) ($receta['nombre_especialidad'] ?? 'Medicina general');
 $emision = new DateTimeImmutable((string) $receta['fecha_emision']);
 
-$nacimiento = !empty($receta['fecha_nacimiento']) ? new DateTimeImmutable((string) $receta['fecha_nacimiento']) : null;
+$nacimiento = edad($receta['fecha_nacimiento'] ?? null) !== null ? new DateTimeImmutable((string) $receta['fecha_nacimiento']) : null;
 $edad = $nacimiento !== null ? $nacimiento->diff($emision)->y . ' años' : '—';
 
 $fecha = static fn (string $valor): string => (new DateTimeImmutable($valor))->format('d/m/Y');

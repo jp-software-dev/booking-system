@@ -23,6 +23,7 @@ require_once __DIR__ . '/../config/config.php';
 
 use App\Helpers\Mailer;
 use App\Services\ColaTrabajos;
+use App\Services\Retencion;
 use App\Services\NotificadorPush;
 use App\Services\RecordatoriosCitas;
 
@@ -46,3 +47,4 @@ if (Mailer::enCola()) {
     $cola = (new ColaTrabajos())->procesar(50);
     printf("Cola: %d enviados · %d fallidos\n", $cola['enviados'], $cola['fallidos']);
 }
+printf("Registros antiguos borrados: %d\n", (new Retencion())->depurar());

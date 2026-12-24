@@ -186,7 +186,8 @@ if (!function_exists('edad')) {
      */
     function edad(?string $fechaNacimiento): ?int
     {
-        if ($fechaNacimiento === null || $fechaNacimiento === '') {
+        // 1900-01-01 es el relleno de una cuenta eliminada.
+        if ($fechaNacimiento === null || $fechaNacimiento === '' || $fechaNacimiento === '1900-01-01') {
             return null;
         }
 

@@ -43,6 +43,7 @@ que se le aplicaron después, en el orden en que se agregaron al repositorio:
 | 16 | `migration_recetas_tratamientos.sql` | Rol `doctor` en `usuarios` (columna `id_doctor`), tablas `recetas`, `tratamientos`, `tomas` y `suscripciones_push`. Para PostgreSQL: `migration_recetas_tratamientos_pgsql.sql`. |
 | 17 | `migration_cola_trabajos.sql` | Tabla `trabajos`. Solo si se usa `MAIL_QUEUE=true`. Para PostgreSQL: `migration_cola_trabajos_pgsql.sql`. |
 | 18 | `migration_autenticacion.sql` | Tablas `dos_pasos` y `verificaciones_correo`. Solo si se usa `TWO_FACTOR` o `EMAIL_VERIFICATION`. Para PostgreSQL: `migration_autenticacion_pgsql.sql`. |
+| 19 | `migration_cifrado.sql` | Amplía `recetas.diagnostico` y `tratamientos.notas`. Solo si se usa `DATA_ENCRYPTION_KEY`. Para PostgreSQL: `migration_cifrado_pgsql.sql`. |
 
 ## Antes de aplicar una migración
 

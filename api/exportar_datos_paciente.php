@@ -15,6 +15,7 @@
 require_once __DIR__ . '/../config/config.php';
 
 use App\Http\Api;
+use App\Services\DatosPaciente;
 use App\Http\Sesion;
 use App\Models\Cita;
 use App\Models\Paciente;
@@ -38,7 +39,9 @@ if ($paciente === null) {
 
 $citas = (new Cita())->listarPorPaciente($idPaciente, true);
 
-$html = PdfService::renderizarVista('datos_paciente', [
+$otros = (new DatosPaciente())->reunir($idPaciente);
+
+$html = PdfService::renderizarVista('datos_paciente', $otros + [
     'paciente'     => $paciente,
     'citas'        => $citas,
     'fechaReporte' => date('d/m/Y H:i'),

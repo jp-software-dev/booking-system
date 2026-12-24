@@ -85,7 +85,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: pdo_mysql, pdo_pgsql, mbstring, gd, dom
+          extensions: pdo_mysql, pdo_pgsql, mbstring, gd, dom, sodium
           tools: composer
           coverage: none
 
@@ -108,6 +108,11 @@ jobs:
 
       - name: Llenar con datos de demostración
         run: php database/sembrar_demo.php --confirmar
+
+      # En PostgreSQL toda la integración corre con el cifrado activado (clave desechable).
+      - name: Clave de cifrado de prueba
+        if: matrix.driver == 'pgsql'
+        run: echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
       - name: Levantar la app con el punto de entrada de Vercel
         run: |
@@ -142,6 +147,9 @@ jobs:
           VERCEL=1 php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" -S 127.0.0.1:8001 api/vercel.php > /dev/null 2>&1 &
           sleep 2
           python tests/prueba_autenticacion.py --base http://127.0.0.1:8001 --log "$RUNNER_TEMP/php.log"
+
+      - name: Pruebas de privacidad
+        run: DATA_ENCRYPTION_KEY="$(openssl rand -base64 32)" php -d log_errors=1 -d error_log="$RUNNER_TEMP/php.log" tests/prueba_privacidad.php
 
       - name: Sin errores ni avisos de PHP
         run: |
