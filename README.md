@@ -66,7 +66,7 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 
   | Acción | Límite |
   |---|---|
-  | Agendar, reprogramar y cancelar (paciente) | 30 en 10 minutos |
+  | Agendar, y reprogramar o cancelar como paciente | 30 en 10 minutos |
   | Generar PDF | 10 en 5 minutos |
   | Registro | 3 por hora y por IP |
   | Recuperar contraseña | 5 por hora y por IP, 3 por correo |
