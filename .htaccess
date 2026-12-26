@@ -39,7 +39,7 @@ AddType font/woff2 .woff2
 
     # Carpetas internas: configuración, migraciones, código fuente, dependencias y pruebas.
     # (vendor/ no trae .htaccess propio porque lo crea Composer.)
-    RewriteRule ^(config|database|src|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(config|database|herramientas|src|tests|vendor)(/|$) - [F,L]
 </IfModule>
 
 # Archivos de configuración y documentación del proyecto.
