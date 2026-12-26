@@ -182,6 +182,8 @@ Neutros azulados fríos con tres tapas cálidas/frescas y un único azul de acci
 **Fuente de titulares:** Nunito Sans (con Segoe UI, system-ui)
 **Fuente de texto:** Nunito Sans
 
+La fuente, Bootstrap y los iconos se sirven desde `public/assets/lib/`; no se usan CDN.
+
 **Carácter:** Una sola familia redonda y amable; la jerarquía sale del peso (400 → 800) y del tamaño, no de mezclar familias.
 
 ### Jerarquía
@@ -254,6 +256,9 @@ Píldora del ancho de la columna con el tinte suave del momento y borde teñido;
 
 ### Toma en lista
 Fila con punto de color del momento, hora tabular en 800, medicamento y dosis en tinta media, y un botón circular de check que se rellena de verde tomada al marcarla.
+
+### Esqueleto de carga
+Solo en las gráficas de métricas y en la agenda (`.ma-cargando`): un brillo gris suave mientras llegan los datos. Es la única animación continua (1,2 s, lineal), excepción a la regla de duración, y se detiene con `prefers-reduced-motion`.
 
 ## Qué hacer y qué evitar
 

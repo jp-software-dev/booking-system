@@ -164,7 +164,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 // Llena el modal con los datos del registro (como texto, no como HTML) y lo abre.
 document.querySelectorAll('[data-ver-detalle]').forEach((boton) => {
     boton.addEventListener('click', () => {

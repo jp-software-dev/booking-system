@@ -25,10 +25,11 @@ const apiClient = {
      * Hace una petición GET.
      *
      * @param {string} endpoint Archivo de /api con su query string (ej. 'get_citas.php').
-     * @returns {Promise<object|null>} JSON de la respuesta, o null si falló la conexión.
+     * @param {AbortSignal} [signal] Para cancelar la petición si deja de interesar.
+     * @returns {Promise<object|null>} JSON de la respuesta, o null si falló o se canceló.
      */
-    async get(endpoint) {
-        return apiClient.enviar(endpoint, { method: 'GET' });
+    async get(endpoint, signal) {
+        return apiClient.enviar(endpoint, { method: 'GET', signal });
     },
 
     /**
@@ -73,7 +74,9 @@ const apiClient = {
             const respuesta = await fetch(`${API_URL}${endpoint}`, opciones);
             return await respuesta.json();
         } catch (error) {
-            console.error(`Error al llamar a ${endpoint}:`, error);
+            if (error.name !== 'AbortError') {
+                console.error(`Error al llamar a ${endpoint}:`, error);
+            }
             return null;
         }
     },
@@ -185,4 +188,18 @@ function notificar(tipo, mensaje, duracion = 4500) {
     aviso.append(icono, texto, cerrar);
     contenedor.appendChild(aviso);
     setTimeout(quitar, duracion);
+}
+
+// Los <select data-enviar-al-cambiar> envían su formulario al elegir una opción
+// (la política de contenido no permite atributos onchange).
+document.addEventListener('change', (evento) => {
+    const campo = evento.target.closest('[data-enviar-al-cambiar]');
+    if (campo) {
+        campo.form.requestSubmit();
+    }
+});
+
+// Caché de CSS, JS y fuentes (ver public/sw.js). Todas las páginas viven en /public/.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

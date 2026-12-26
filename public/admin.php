@@ -48,9 +48,9 @@ require __DIR__ . '/../src/views/layout/header.php';
         </div>
         <div class="d-flex flex-wrap gap-2 ma-cifras">
             <span class="ma-chip"><?= $totales['total'] ?> en total</span>
-            <span class="ma-chip aviso"><?= $totales['pendientes'] ?> pendientes</span>
-            <span class="ma-chip info"><?= $totales['confirmadas'] ?> confirmadas</span>
-            <span class="ma-chip exito"><?= $totales['completadas'] ?> completadas</span>
+            <span class="ma-chip aviso"><span data-contador="Pendiente"><?= $totales['pendientes'] ?></span> pendientes</span>
+            <span class="ma-chip info"><span data-contador="Confirmada"><?= $totales['confirmadas'] ?></span> confirmadas</span>
+            <span class="ma-chip exito"><span data-contador="Completada"><?= $totales['completadas'] ?></span> completadas</span>
         </div>
     </div>
 
@@ -262,11 +262,27 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 /** Obtiene (o crea) la instancia de un modal. Bootstrap se carga al final de la página. */
 const modal = (id) => bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
 
 // === CAMBIO DE ESTADO ===
+const CLASES_ESTADO = <?= json_encode(array_combine(Cita::ESTADOS, array_map('clase_estado_cita', Cita::ESTADOS))) ?>;
+
+/** Actualiza el color del selector y los contadores tras guardar un estado. */
+function aplicarEstado(selector) {
+    const mover = (estado, cambio) => {
+        const contador = document.querySelector(`[data-contador="${estado}"]`);
+        if (contador) contador.textContent = Number(contador.textContent) + cambio;
+    };
+    const anterior = selector.dataset.estadoActual;
+    mover(anterior, -1);
+    mover(selector.value, 1);
+    selector.classList.remove(...CLASES_ESTADO[anterior].split(' '));
+    selector.classList.add(...CLASES_ESTADO[selector.value].split(' '));
+    selector.dataset.estadoActual = selector.value;
+}
+
 document.querySelectorAll('[data-cambiar-estado]').forEach((selector) => {
     selector.addEventListener('change', async () => {
         selector.disabled = true;
@@ -276,7 +292,14 @@ document.querySelectorAll('[data-cambiar-estado]').forEach((selector) => {
         });
 
         if (respuesta?.status === 'success') {
-            location.reload();
+            // Con filtro por estado la fila debe salir de la lista: se recarga.
+            if (new URLSearchParams(location.search).get('estado')) {
+                location.reload();
+                return;
+            }
+            aplicarEstado(selector);
+            notificar('exito', respuesta.message, 2500);
+            selector.disabled = false;
             return;
         }
 

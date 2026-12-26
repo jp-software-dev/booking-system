@@ -161,9 +161,23 @@ final class SembradorDemo
             $tablas[] = 'sesiones';
         }
 
+        // La cola es opcional: una base sin esa migración no la tiene.
+        if ($this->existeTabla('trabajos')) {
+            $tablas[] = 'trabajos';
+        }
+
         foreach ($tablas as $tabla) {
             $this->db->exec("DELETE FROM {$tabla}");
         }
+    }
+
+    private function existeTabla(string $tabla): bool
+    {
+        $esquema = Database::driver() === Database::PGSQL ? 'current_schema()' : 'DATABASE()';
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = {$esquema} AND table_name = ?");
+        $stmt->execute([$tabla]);
+
+        return (int) $stmt->fetchColumn() > 0;
     }
 
     /**

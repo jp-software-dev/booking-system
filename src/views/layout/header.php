@@ -85,11 +85,12 @@ $inicial = mb_strtoupper(mb_substr(Sesion::nombre('U'), 0, 1));
     <link rel="icon" type="image/png" sizes="32x32" href="<?= e(asset('images/favicon-32.png')) ?>">
     <link rel="apple-touch-icon" href="<?= e(asset('images/apple-touch-icon.png')) ?>">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Bibliotecas y fuente alojadas aquí (public/assets/lib). La fuente latina se
+         pide de inmediato: es la que usa casi todo el texto. -->
+    <link rel="preload" href="assets/lib/fuentes/nunito-sans-latin.woff2?v=19" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="<?= e(asset('lib/fuentes/nunito.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('lib/bootstrap/bootstrap.min.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('lib/bootstrap-icons/bootstrap-icons.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/styles.css')) ?>">
     <?php foreach ($estilosExtra ?? [] as $hoja): ?>
         <link rel="stylesheet" href="<?= e(asset($hoja)) ?>">
@@ -134,6 +135,9 @@ $inicial = mb_strtoupper(mb_substr(Sesion::nombre('U'), 0, 1));
                         <i class="bi bi-chevron-down small text-secondary" aria-hidden="true"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end mt-2" style="min-width: 230px;">
+                        <?php if ($rol !== Sesion::ROL_PACIENTE && \App\Models\DosPasos::disponible()): ?>
+                            <li><a class="dropdown-item" href="seguridad.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Seguridad</a></li>
+                        <?php endif; ?>
                         <?php if ($rol === Sesion::ROL_PACIENTE): ?>
                             <li><a class="dropdown-item" href="cuenta.php"><i class="bi bi-person me-2" aria-hidden="true"></i>Mi cuenta</a></li>
                             <li><hr class="dropdown-divider my-1"></li>

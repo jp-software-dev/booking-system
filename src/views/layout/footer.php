@@ -15,13 +15,14 @@
 <footer class="ma-footer py-4 mt-auto">
     <div class="<?= e($anchoContenedor ?? 'container') ?> text-center">
         &copy; <?= date('Y') ?> <strong class="text-dark-blue"><?= e(APP_NAME) ?></strong>. Todos los derechos reservados.
+        · <a href="privacidad.php">Aviso de privacidad</a>
     </div>
 </footer>
 
 <!-- Avisos flotantes (los crea notificar() de api_client.js). -->
 <div class="ma-avisos" id="maAvisos" aria-live="polite" aria-atomic="false"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= e(asset('lib/bootstrap/bootstrap.bundle.min.js')) ?>"></script>
 <?php foreach ($scriptsExtra ?? [] as $script): ?>
     <script src="<?= e(asset($script)) ?>"></script>
 <?php endforeach; ?>

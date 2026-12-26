@@ -52,7 +52,7 @@ require __DIR__ . '/../src/views/layout/header.php';
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(nonce_csp()) ?>">
 document.getElementById('formRecuperar').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     limpiarAlerta('recuperarAlert');

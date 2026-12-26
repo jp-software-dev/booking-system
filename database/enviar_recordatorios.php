@@ -21,6 +21,9 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../config/config.php';
 
+use App\Helpers\Mailer;
+use App\Services\ColaTrabajos;
+use App\Services\Retencion;
 use App\Services\NotificadorPush;
 use App\Services\RecordatoriosCitas;
 
@@ -39,3 +42,9 @@ printf(
 $citas = (new RecordatoriosCitas())->enviarPendientes();
 
 printf("Citas: %d · correos: %d · push: %d\n", $citas['citas'], $citas['correos'], $citas['push']);
+
+if (Mailer::enCola()) {
+    $cola = (new ColaTrabajos())->procesar(50);
+    printf("Cola: %d enviados · %d fallidos\n", $cola['enviados'], $cola['fallidos']);
+}
+printf("Registros antiguos borrados: %d\n", (new Retencion())->depurar());
