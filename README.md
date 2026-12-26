@@ -29,7 +29,7 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 * **Agenda de citas:** calendario de disponibilidad por médico; agendar, reprogramar y cancelar, y consultar el historial.
 * **Recetas:** cada receta que emite un médico se convierte en un tratamiento dentro de la semana del paciente, con PDF descargable.
 * **Recordatorios de medicamentos:** vista semanal tipo pastillero con cada toma, recordatorios propios (medicamento, cada N horas, durante N días), marcar cada toma como tomada u omitida y avisos push del navegador a la hora exacta (la app se puede instalar en el teléfono).
-* **Mi cuenta:** editar el perfil, cambiar la contraseña, exportar sus datos en PDF y eliminar la cuenta.
+* **Mi cuenta:** editar el perfil, cambiar la contraseña, exportar en PDF todos sus datos y eliminar la cuenta.
 
 ### Médicos
 * **Semana de consultas:** la semana como pastillero (día × mañana / tarde / noche) con todas las citas y la lista por día.
@@ -43,7 +43,8 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 * **Bitácora de auditoría (solo lectura)** con exportación a CSV y PDF.
 
 ### En toda la plataforma
-* **Correos** (PHPMailer): agenda, confirmación y cancelación de citas, recuperación y cambio de contraseña.
+* **Correos** (PHPMailer): agenda, confirmación y cancelación de citas, recordatorios, recuperación y cambio de contraseña, con cola y reintentos opcionales.
+* **Seguridad y privacidad:** límites de peticiones, política de contenido, verificación en dos pasos opcional y control del paciente sobre sus datos (ver [Seguridad](#-seguridad)).
 * **Documentos PDF** (Dompdf): reportes de citas, recetas y datos personales del paciente.
 * **Sistema de diseño** tipo pastillero semanal, con transiciones, esqueletos de carga y soporte para `prefers-reduced-motion`. Ver [`DESIGN.md`](DESIGN.md).
 
@@ -55,7 +56,28 @@ Está publicada en Vercel (PHP sin servidor) con una base PostgreSQL en Supabase
 * **Arranque único:** cada entrada carga `config/config.php`, que lee `.env`, configura los errores e inicia una sesión protegida (HttpOnly, SameSite). Las sesiones pueden guardarse en la base para el alojamiento sin servidor.
 * **SQL portable:** el mismo código funciona en MySQL/MariaDB y PostgreSQL.
 * **API JSON:** las respuestas tienen la forma `{ "status", "message" }` con códigos HTTP correctos; las operaciones que modifican datos exigen token CSRF.
-* **Seguridad:** sentencias preparadas, protección CSRF, límite progresivo de intentos de inicio de sesión por IP y por cuenta, campos trampa (honeypot), tokens de un solo uso cifrados, bitácora, política de contenido (CSP) sin scripts de terceros, límites de peticiones en las acciones que envían correos o generan PDF y un enrutador de lista blanca en Vercel que no sirve el código fuente.
+
+## 🛡 Seguridad
+
+* **Base:** sentencias preparadas, token CSRF en cada cambio, contraseñas y tokens guardados como hash, cookie de sesión HttpOnly y SameSite, y bitácora de solo lectura.
+* **Inicio de sesión:** bloqueo progresivo por IP (5 fallos) y por cuenta (10 fallos desde cualquier IP), y campo trampa contra bots. Ver [Acceso a las cuentas](#-acceso-a-las-cuentas).
+* **Navegador:** CSP con nonce sin scripts de terceros (las bibliotecas se sirven desde el propio proyecto), `Permissions-Policy`, COOP y CORP.
+* **Límites de peticiones**, con respuesta `429`:
+
+  | Acción | Límite |
+  |---|---|
+  | Agendar, y reprogramar o cancelar como paciente | 30 en 10 minutos |
+  | Generar PDF | 10 en 5 minutos |
+  | Registro | 3 por hora y por IP |
+  | Recuperar contraseña | 5 por hora y por IP, 3 por correo |
+  | Cambiar contraseña | 5 en 15 minutos |
+  | Aviso push de prueba | 3 en 10 minutos |
+
+* **Entradas y errores:** cuerpo JSON de hasta 64 KB (`413`), identificador `X-Request-Id` en cada respuesta y errores que no muestran detalles internos.
+* **Despliegue:** en Vercel un enrutador de lista blanca no sirve el código fuente.
+* **Integración continua:** `composer audit`, búsqueda de secretos en el historial (gitleaks), análisis estático y actualizaciones mensuales con Dependabot.
+
+El detalle de los hallazgos que motivaron estas medidas está en [`INFORME-AUDITORIA.md`](INFORME-AUDITORIA.md).
 
 ## 🛠 Tecnologías
 
@@ -74,16 +96,18 @@ booking-system/
 ├── src/
 │   ├── Controllers/      # Reglas de negocio de las citas
 │   ├── Models/           # Acceso a datos con PDO
-│   ├── Services/         # Correo, PDF y avisos push
+│   ├── Services/         # Correo, PDF, avisos push, cola, recordatorios y conservación de datos
 │   ├── Core/ · Http/     # Conexión PDO, lector de .env, respuestas JSON y sesiones
-│   ├── Helpers/          # Utilidades compartidas
+│   ├── Helpers/          # Validaciones, límites, cifrado, TOTP, paginación y demás utilidades
 │   ├── Demo/             # Modo demo y generador de datos ficticios
 │   └── views/            # Diseño base, parciales y plantillas PDF
-├── config/config.php     # Arranque: .env, errores y sesión protegida
+├── config/config.php     # Arranque: .env, errores, cabeceras y sesión protegida
 ├── database/             # Esquemas MySQL y PostgreSQL, migraciones y datos demo
-├── tests/                # Prueba de integración de extremo a extremo (Python)
+├── tests/                # Pruebas de integración (Python), de reglas y unitarias (PHP)
+├── herramientas/         # Recorte de la fuente de iconos
 ├── docs/DESPLIEGUE.md    # Guía de despliegue (Vercel + Supabase)
 ├── DESIGN.md · PRODUCT.md # Sistema de diseño y notas del producto
+├── INFORME-AUDITORIA.md  # Auditoría de seguridad y rendimiento
 └── vercel.json           # Función PHP, rutas y tareas programadas
 ```
 
@@ -160,9 +184,22 @@ Las dos últimas están apagadas por defecto, no se usan en la demo y requieren 
 * **Cifrado opcional:** con `DATA_ENCRYPTION_KEY` los textos clínicos nuevos se guardan cifrados (libsodium). Los anteriores se siguen leyendo en claro. **Si pierdes la clave, no se recuperan.**
 * **Aviso de privacidad:** `public/privacidad.php`. Es una plantilla: revísala con quien sea responsable de los datos antes de usarla.
 
-## ⚡ Interfaz
+## ⚡ Interfaz y rendimiento
 
-* **Uso:** el Service Worker guarda solo CSS, JS y fuentes con versión, nunca páginas ni datos; cambiar el estado de una cita no recarga el panel.
+* Cambiar el estado de una cita no recarga el panel; el panel de métricas y la agenda muestran esqueletos de carga.
+* El Service Worker guarda solo CSS, JS, fuentes e imágenes con versión, nunca páginas ni datos.
+* La fuente de iconos incluye solo los que usa la app (de 130 KB a 5.6 KB). Para añadir uno, ver [`public/assets/lib/README.md`](public/assets/lib/README.md).
+* El panel y la bitácora paginan de 50 a 200 registros.
+
+Lighthouse 12.8.2 en móvil (red lenta simulada), en `login.php` e `index.php` de la demo:
+
+| Medida | 24/12/2026 (antes) | 26/12/2026 (ahora) |
+|---|---|---|
+| Rendimiento | 79 / 80 | 99 / 99 |
+| LCP | 3.8 s / 3.8 s | 1.80 s / 1.81 s |
+| Peso | 261 / 263 KiB | 146 / 147 KiB |
+
+«Antes» es una ejecución por página; «ahora», la mediana de tres.
 
 ## ✅ Pruebas automáticas
 
@@ -174,7 +211,7 @@ Para ejecutarla en local contra una base **desechable** con datos demo (crea y b
 python tests/prueba_integracion.py --base http://localhost/<carpeta-del-proyecto> --log <ruta-del-log-de-php>
 ```
 
-La CI también ejecuta análisis estático (PHPStan), pruebas unitarias (`php tests/prueba_unidades.php`), búsqueda de secretos (gitleaks) y Lighthouse móvil, que solo avisa. Dependabot propone las actualizaciones cada mes.
+Otras pruebas cubren la cola de correos, la verificación en dos pasos y de correo, la privacidad y la caché del Service Worker. La CI también ejecuta análisis estático (PHPStan nivel 6), pruebas unitarias (`php tests/prueba_unidades.php`), búsqueda de secretos (gitleaks) y Lighthouse móvil, que solo avisa. Dependabot propone las actualizaciones cada mes.
 
 ## 🌿 Ramas
 

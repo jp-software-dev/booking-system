@@ -112,19 +112,19 @@ propio usuario.
 | `functions` | Ejecuta `api/vercel.php` con el runtime `vercel-php@0.7.4` (PHP 8.3), que también instala las dependencias de Composer desde `composer.lock`. |
 | `buildCommand` / `outputDirectory` | Copia a `dist/` solo `public/assets`, el service worker (`public/sw.js`) y el manifiesto. Así el CDN sirve CSS, JS e imágenes en las mismas URLs que en XAMPP, y ningún archivo `.php` llega al CDN. |
 | `routes` | Los archivos estáticos se sirven desde el CDN (el service worker sin caché, para que los cambios lleguen de inmediato); cualquier otra ruta va a `api/vercel.php`, con cabeceras de seguridad. Los recursos con `?v=` se guardan un año como `immutable`. |
+| `crons` | Llama a `api/demo_reset.php` todos los días a las 09:00 UTC (03:00 en Ciudad de México). |
+| `regions` | `pdx1` (Oregón), la región más cercana a la base de Supabase (`us-west-2`). |
 
 Las cabeceras de las páginas (CSP, `Permissions-Policy`, COOP y CORP) las pone
 PHP (`cabeceras_seguridad()`), así que valen igual en Vercel y en XAMPP. HSTS lo
 añade Vercel. Un `<script>` o `<style>` en línea necesita
 `nonce="<?= e(nonce_csp()) ?>"`, y los atributos `onclick=` u `onchange=` no se
 ejecutan.
-| `crons` | Llama a `api/demo_reset.php` todos los días a las 09:00 UTC (03:00 en Ciudad de México). |
-| `regions` | `pdx1` (Oregón), la región más cercana a la base de Supabase (`us-west-2`). |
 
 [`api/vercel.php`](../api/vercel.php) es el único punto de entrada en Vercel:
 solo ejecuta páginas de `public/` y endpoints de `api/` que existen. Todo lo
 demás (`config/`, `src/`, `vendor/`, `.env`, `composer.json`...) responde 404.
-[`.vercelignore`](../.vercelignore) además deja fuera del despliegue `database/` y `.env`.
+[`.vercelignore`](../.vercelignore) además deja fuera del despliegue `database/`, `docs/`, `tests/`, `herramientas/` y `.env`.
 
 ## 3. Dominio
 
