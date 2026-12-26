@@ -7,7 +7,7 @@ colors:
   superficie-2: "#f7f9fc"
   tinta: "#16233b"
   tinta-2: "#4d5b76"
-  tinta-3: "#6b7894"
+  tinta-3: "#5d6a86"
   linea: "#e1e7f0"
   linea-fuerte: "#cfd8e6"
   accion: "#2f6fe4"
@@ -25,6 +25,9 @@ colors:
   alerta-texto: "#b8324a"
   alerta-suave: "#fde8ec"
   aviso-oscuro: "#6a4500"
+  exito-oscuro: "#17694b"
+  ocre-oscuro: "#7a4d00"
+  alerta-oscuro: "#8f2236"
   bruma-clara: "#e1ebfd"
   linea-suave: "#c8d3e6"
   campana: "#ffd27a"
@@ -167,9 +170,10 @@ Neutros azulados fríos con tres tapas cálidas/frescas y un único azul de acci
 - **Rosa alerta** (alerta) con texto **Granate alerta** (alerta-texto): cancelaciones, errores, horarios ocupados y días sin citas.
 
 ### Neutros
+- **Textos sobre fondo suave** (exito-oscuro, ocre-oscuro, alerta-oscuro): el texto de chips y alertas de éxito, pendiente y error sobre su fondo suave.
 - **Niebla** (fondo-niebla): fondo de página.
 - **Blanco panel** (superficie) y **Blanco hueso** (superficie-2): paneles, campos, tablas; hover de botones claros y chips neutros.
-- **Tinta noche** (tinta): texto principal. **Tinta media** (tinta-2, 7:1 sobre blanco): texto secundario y etiquetas. **Tinta suave** (tinta-3, 4.6:1): solo texto terciario y placeholders.
+- **Tinta noche** (tinta): texto principal. **Tinta media** (tinta-2, 7:1 sobre blanco): texto secundario y etiquetas. **Tinta suave** (tinta-3, 5.4:1): solo texto terciario y placeholders.
 - **Línea** y **Línea firme**: divisores y bordes de campos.
 
 ### Reglas con nombre
@@ -187,7 +191,7 @@ La fuente, Bootstrap y los iconos se sirven desde `public/assets/lib/`; no se us
 **Carácter:** Una sola familia redonda y amable; la jerarquía sale del peso (400 → 800) y del tamaño, no de mezclar familias.
 
 ### Jerarquía
-- **Portada** (`display`, 800, clamp 2.3–4rem, 1.04): solo el titular de la portada.
+- **Portada** (`display`, 800, clamp 2.3–4rem, 1.04): solo el titular de la portada. Los títulos de sus secciones usan su propio tamaño (clamp 1.6–2.4rem).
 - **Encabezado** (`headline`, 800, clamp 1.6–2.1rem, tracking −0.025em): el `h1` de cada pantalla.
 - **Título** (`title`, 800, 1.05rem): títulos de panel y de tarjeta.
 - **Texto** (`body`, 400, 1rem, 1.5): texto corrido y subtítulos en tinta media.
@@ -202,7 +206,7 @@ Los textos pequeños tienen escala propia: **micro** (0.72rem) para rótulos den
 
 ## Disposición
 
-Contenedor Bootstrap con la clase de página (`ma-pagina`) y un encabezado de página con `h1`, subtítulo y acciones a la derecha, que pasa a columna en pantallas angostas. Las vistas de trabajo (admin) usan contenedor fluido con márgenes amplios en escritorio. La cuadrícula del pastillero vive dentro de un contenedor con scroll horizontal propio; la página nunca desborda a 390 px. En móvil el paciente navega con una barra inferior de pestañas (74 px) y el resto de roles con menú lateral. Ritmo de espaciado en múltiplos de 4 px, con 1.4rem de relleno interno en paneles.
+Contenedor Bootstrap con la clase de página (`ma-pagina`) y un encabezado de página con `h1`, subtítulo y acciones a la derecha, que pasa a columna en pantallas angostas. La administración usa el contenedor amplio (`container-xxl`) en el encabezado, las páginas y el pie. La cuadrícula del pastillero vive dentro de un contenedor con scroll horizontal propio; la página nunca desborda a 390 px. En móvil el paciente navega con una barra inferior de pestañas; por debajo de 1200 px el menú se abre como panel lateral. Ritmo de espaciado en múltiplos de 4 px, con 1.4rem de relleno interno en paneles.
 
 ## Elevación y profundidad
 
@@ -246,7 +250,7 @@ Esquinas redondas y escalonadas por tamaño: 10 px en controles pequeños, 12 px
 ### Navegación
 - **Escritorio:** barra superior blanca translúcida (92 %) con desenfoque de fondo; enlaces en peso 700 con hover blanco hueso y el activo en texto blanco sobre azul consulta.
 - **Móvil (paciente):** barra inferior fija con cuatro pestañas de icono + texto; la activa en azul sobre azul bruma.
-- **Móvil (médico y clínica):** menú lateral (offcanvas).
+- **Menú lateral (offcanvas):** sustituye al menú de la barra superior por debajo de 1200 px.
 
 ### Compartimento del pastillero
 La pieza firma. Fondo con el tinte suave del momento, borde teñido, altura mínima 92 px y una tapa de 22 px del color del momento. Al registrar la toma la tapa gira sobre su bisagra superior (`rotateX(-74deg)`, 520 ms, salida exponencial) y el texto queda tachado. Variantes: **hoy** (anillo azul de 2 px), **vacío** (borde punteado, sin tapa), **omitida** (opacidad 55 %, tapa gris).
@@ -257,8 +261,16 @@ Píldora del ancho de la columna con el tinte suave del momento y borde teñido;
 ### Toma en lista
 Fila con punto de color del momento, hora tabular en 800, medicamento y dosis en tinta media, y un botón circular de check que se rellena de verde tomada al marcarla.
 
+### Avisos flotantes
+Resultado de las acciones: caja tinta noche con texto blanco, 14 px de radio y sombra flotante, abajo a la derecha (encima de la barra inferior en el celular del paciente). El icono es verde claro en éxito y rosa claro en error. Entran en 280 ms y salen en 160 ms.
+
 ### Esqueleto de carga
-Solo en las gráficas de métricas y en la agenda (`.ma-cargando`): un brillo gris suave mientras llegan los datos. Es la única animación continua (1,2 s, lineal), excepción a la regla de duración, y se detiene con `prefers-reduced-motion`.
+Un brillo gris suave mientras llegan los datos: en las gráficas de métricas y la agenda (`.ma-cargando`, 1,2 s, lineal) y en el detalle de una receta (`.ma-esqueleto`, 1,3 s).
+
+### Movimiento entre pantallas
+Las páginas cambian con una transición de vista (sale en 180 ms, entra en 320 ms) y el encabezado se queda quieto. Los navegadores sin View Transitions cambian de página como siempre.
+
+Solo hay dos animaciones continuas, excepciones a la regla de duración: el brillo de carga y la tapa de hoy en la portada, que se levanta sola cada 5,5 s. Las dos se detienen con `prefers-reduced-motion`.
 
 ## Qué hacer y qué evitar
 
