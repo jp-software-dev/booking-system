@@ -1,0 +1,4 @@
+# Falsos positivos: contraseñas inventadas de las cuentas que crean las pruebas.
+88b774765199baee1d99e18747162006c53c4865:tests/prueba_integracion.py:generic-api-key:353
+88b774765199baee1d99e18747162006c53c4865:tests/prueba_integracion.py:generic-api-key:354
+0b63863255d02a46996abe7120ec1a86f5a70538:tests/prueba_integracion.py:generic-api-key:128

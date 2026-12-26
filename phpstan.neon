@@ -1,0 +1,18 @@
+# Análisis estático. En local: php phpstan.phar analyse
+parameters:
+    level: 6
+    paths:
+        - api
+        - config
+        - database
+        - public
+        - src
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # Las vistas reciben sus variables del archivo que las incluye.
+        -
+            identifiers: [variable.undefined, nullCoalesce.variable, isset.variable]
+            paths: [public/*, src/views/*]
+        # Comprobaciones defensivas que el análisis considera siempre ciertas o falsas.
+        - { identifier: ternary.alwaysTrue, path: src/Http/Sesion.php }
+        - { identifier: booleanAnd.rightAlwaysFalse, path: src/Models/Tratamiento.php }
