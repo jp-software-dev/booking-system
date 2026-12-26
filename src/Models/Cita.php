@@ -359,7 +359,7 @@ final class Cita
             $condicion .= ' AND c.oculto_para_paciente = 0';
         }
 
-        return [$condicion, [$idPaciente, ...array_values($estados)]];
+        return [$condicion, [$idPaciente, ...$estados]];
     }
 
     /**
