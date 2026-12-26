@@ -10,7 +10,7 @@ web
 
 - **Visitante del portafolio (audiencia principal):** reclutador o líder técnico que llega desde el perfil de GitHub del autor y prueba la demo pública con las cuentas de prueba. Decide en uno o dos minutos si la calidad le convence.
 - **Paciente:** agenda, reprograma y cancela citas; consulta su historial; recibe recetas y programa recordatorios de sus medicamentos. Usa sobre todo el celular.
-- **Doctor:** consulta sus citas y pacientes, emite recetas con medicamentos y revisa el historial de recetas emitidas.
+- **Doctor:** consulta las citas de su semana, emite recetas con medicamentos y revisa el historial de recetas emitidas.
 - **Administrador (recepción de la clínica):** gestiona citas, pacientes, consultorios y personal, crea los accesos de los doctores, revisa métricas y consulta la bitácora de auditoría.
 
 ## Propósito del producto
@@ -22,6 +22,7 @@ Plataforma de gestión de citas médicas para una clínica. Hoy su función prin
 - Demo pública con tres cuentas de prueba (administrador, paciente y doctor) visibles en el inicio de sesión.
 - Pacientes en celular la mayor parte del tiempo; recepción y doctores en escritorio.
 - Los recordatorios de medicamentos llegan como notificaciones push del navegador, aunque la página esté cerrada.
+- Cada cita se recuerda 24 horas antes, por correo (según la preferencia del paciente) y aviso push.
 
 ## Capacidades y restricciones
 
@@ -30,6 +31,10 @@ Plataforma de gestión de citas médicas para una clínica. Hoy su función prin
 - Despliegue en Vercel con el runtime vercel-php; un solo punto de entrada (`api/vercel.php`) con lista blanca de rutas.
 - Roles: admin, doctor y paciente. La bitácora es de solo lectura; solo se exporta a CSV y PDF.
 - Horario de citas: lunes a sábado, cada 30 minutos (`App\Helpers\Horario`).
+- Bibliotecas, fuentes e iconos se sirven desde el propio sitio, con una política de contenido (CSP) sin scripts de terceros.
+- Límites de intentos y de peticiones, rechazo de contraseñas filtradas y caducidad de sesiones.
+- Verificación en dos pasos, confirmación de correo, cola de correos y cifrado de textos clínicos son opcionales, están apagados por defecto y requieren configuración y migración.
+- El paciente puede descargar sus datos en PDF y dar de baja su cuenta. El aviso de privacidad es una plantilla que debe revisar quien sea responsable de los datos.
 - Todo el texto de la interfaz y del código está en español.
 
 ## Compromisos de marca
